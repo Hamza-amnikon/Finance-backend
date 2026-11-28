@@ -544,6 +544,19 @@ namespace BankingService.API.Services
                     .Take(2)
                     .ToListAsync(cancellationToken);
 
+                if (accounts.Count != 1 && payment.CompanyId > 0)
+                {
+                    // A renamed account can still be selected safely when it is
+                    // the company's only active account in this currency.
+                    accounts = await _context.BankAccounts
+                        .Where(row =>
+                            row.IsActive &&
+                            row.CompanyId == payment.CompanyId &&
+                            row.Currency == route.Currency)
+                        .Take(2)
+                        .ToListAsync(cancellationToken);
+                }
+
                 if (accounts.Count != 1)
                 {
                     link.Message =
