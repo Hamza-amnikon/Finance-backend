@@ -41,6 +41,8 @@ namespace BankingService.API.Controllers
                                 row.State == "Posted" ||
                                 row.State == "NoBank"
                             ) &&
+                            (row.Source == "Received" ||
+                             row.Source == "Made") &&
                             row.AccountingJournalEntryId == null &&
                             (
                                 row.AccountingState == "" ||

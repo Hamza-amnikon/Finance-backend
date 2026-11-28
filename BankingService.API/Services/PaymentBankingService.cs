@@ -80,6 +80,8 @@ namespace BankingService.API.Services
                         (
                             (row.State == "Posted" ||
                              row.State == "NoBank") &&
+                            (row.Source == "Received" ||
+                             row.Source == "Made") &&
                             row.AccountingJournalEntryId == null &&
                             (row.AccountingState == "" ||
                              row.AccountingState == "Pending")
