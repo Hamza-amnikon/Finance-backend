@@ -61,6 +61,14 @@ try
     await using (var restarted = new ExchangeRateDbContext(dbOptions))
         await new DailyRateAgent(restarted, provider, config, clock).RunOnceAsync(default);
     Check(provider.Calls == calls, "Restart reuses persisted daily completion");
+    await context.Database.ExecuteSqlRawAsync("UPDATE sales.CurrencyMasters SET IsActive = 1 WHERE CurrencyCode = 'EUR'");
+    await agent.RunOnceAsync(default);
+    Check(provider.Calls == calls + 1 &&
+        await context.DailyExchangeRates.CountAsync() == 4,
+        "Newly activated currency is checked without duplicating completed rates");
+    await context.Database.ExecuteSqlRawAsync("UPDATE sales.CurrencyMasters SET IsActive = 0 WHERE CurrencyCode = 'EUR'");
+    await context.DailyExchangeRates.Where(row => row.Currency == "EUR").ExecuteDeleteAsync();
+    context.ChangeTracker.Clear();
     var stored = new StoredExchangeRateService(context, provider, config, clock);
     Check(
         (await stored.GetRateAsync("USD", "AED", null, default)).Rate == 3.6m,
@@ -174,7 +182,8 @@ sealed class TestProvider(TestClock clock) : IDailyRateProvider
         {
             ["INR"] = 1m,
             ["USD"] = 90m,
-            ["AED"] = 25m
+            ["AED"] = 25m,
+            ["EUR"] = 100m
         };
         return Task.FromResult(new ExchangeRateDto { Rate = values[source] / values[target], RateDate = FutureDate ? DateOnly.FromDateTime(clock.Now.UtcDateTime).AddDays(1) : date ?? DateOnly.FromDateTime(clock.Now.UtcDateTime).AddDays(-1), Source = "Test provider", RetrievedAtUtc = clock.Now });
     }

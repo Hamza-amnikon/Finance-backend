@@ -310,6 +310,17 @@ namespace SalesInvoiceService.API.Repositories
                         "Select a valid bank account and its matching currency.");
                 }
 
+                var bankName = await _context.Database
+                    .SqlQuery<string>(
+                        $"""
+                        SELECT COALESCE(NULLIF(LTRIM(RTRIM([BankName])), ''), [Name]) AS [Value]
+                        FROM [expenses].[BankAccounts]
+                        WHERE [Id] = {payment.BankAccountId.Value}
+                        """)
+                    .SingleOrDefaultAsync(cancellationToken);
+
+                payment.BankAccountName = bankName?.Trim();
+
                 if (string.Equals(bankCurrency.Trim(), invoice.Currency.Trim(), StringComparison.OrdinalIgnoreCase) &&
                     (!payment.BankAmount.HasValue || payment.BankChargeAmount < 0 ||
                         payment.BankAmount.Value + payment.BankChargeAmount != payment.Amount))

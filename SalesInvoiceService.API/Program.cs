@@ -66,6 +66,14 @@ builder.Services.AddScoped<
     PaymentModeService>();
 
 builder.Services.AddScoped<
+    IPaymentTermRepository,
+    PaymentTermRepository>();
+
+builder.Services.AddScoped<
+    IPaymentTermService,
+    PaymentTermService>();
+
+builder.Services.AddScoped<
     ISalesInvoiceRepository,
     SalesInvoiceRepository>();
 

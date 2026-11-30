@@ -65,12 +65,35 @@ namespace ExchangeRateService.API.Services
 
                 releaseLock = true;
                 var check = await _context.ExchangeRateChecks.FindAsync([day], cancellationToken);
-                if (check?.Status == "Succeeded")
+                var currencySql = isMySql
+                    ? "SELECT CurrencyCode AS Value FROM sales__CurrencyMasters WHERE IsActive = 1"
+                    : "SELECT CurrencyCode AS Value FROM sales.CurrencyMasters WHERE IsActive = 1";
+                var activeCurrencies = await _context.Database.SqlQueryRaw<string>(currencySql)
+                    .ToListAsync(cancellationToken);
+                activeCurrencies.Add("INR");
+                var currencies = activeCurrencies
+                    .Select(value => value.Trim().ToUpperInvariant())
+                    .Distinct()
+                    .ToList();
+
+                var checkedCurrencies = await _context.DailyExchangeRates
+                    .AsNoTracking()
+                    .Where(row => row.CheckDate == day)
+                    .Select(row => row.Currency)
+                    .ToListAsync(cancellationToken);
+                var missingCurrencies = currencies
+                    .Except(checkedCurrencies, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                var checkWasSucceeded = check?.Status == "Succeeded";
+
+                if (checkWasSucceeded && missingCurrencies.Count == 0)
                 {
                     return;
                 }
 
-                if (check != null && now - check.CheckedAtUtc < TimeSpan.FromMinutes(_options.Value.RetryMinutes))
+                if (!checkWasSucceeded &&
+                    check != null &&
+                    now - check.CheckedAtUtc < TimeSpan.FromMinutes(_options.Value.RetryMinutes))
                 {
                     return;
                 }
@@ -88,13 +111,8 @@ namespace ExchangeRateService.API.Services
                 check.CheckedAtUtc = now;
                 check.Error = null;
                 await _context.SaveChangesAsync(cancellationToken);
-                var currencySql = isMySql
-                    ? "SELECT CurrencyCode AS Value FROM sales__CurrencyMasters WHERE IsActive = 1"
-                    : "SELECT CurrencyCode AS Value FROM sales.CurrencyMasters WHERE IsActive = 1";
-                var currencies = await _context.Database.SqlQueryRaw<string>(currencySql).ToListAsync(cancellationToken);
-                currencies.Add("INR");
                 var errors = new List<string>();
-                foreach (var currency in currencies.Select(value => value.Trim().ToUpperInvariant()).Distinct())
+                foreach (var currency in checkWasSucceeded ? missingCurrencies : currencies)
                 {
                     try
                     {

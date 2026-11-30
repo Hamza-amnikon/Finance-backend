@@ -88,6 +88,7 @@ builder.Services.AddScoped<
     ChartOfAccountsSetupService>();
 
 builder.Services.AddScoped<GeneralVatSetupService>();
+builder.Services.AddScoped<IndiaGstSetupService>();
 
 builder.Services.AddScoped<
     IJournalEntryRepository,

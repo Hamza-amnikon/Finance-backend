@@ -57,6 +57,9 @@ namespace AccountingService.API.Controllers
                 .Concat(context.ActionArguments.Values
                     .OfType<GeneralVatSetupRequest>()
                     .Select(value => value.CompanyId))
+                .Concat(context.ActionArguments.Values
+                    .OfType<IndiaGstSetupRequest>()
+                    .Select(value => value.CompanyId))
                 .FirstOrDefault();
 
             if (companyId == 0 &&

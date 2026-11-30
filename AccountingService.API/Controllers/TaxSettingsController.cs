@@ -87,10 +87,39 @@ namespace AccountingService.API.Controllers
                 .OrderBy(row => row.Name).Select(row => new { row.Id, row.Name, row.Country, row.Currency })
                 .ToListAsync(cancellationToken);
             var types = await _context.TaxTypes.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
+            var companyIds = companies.Select(row => row.Id).ToArray();
+            var taxAccounts = await _context.Accounts.AsNoTracking()
+                .Where(row => companyIds.Contains(row.CompanyId) && row.IsActive &&
+                    (row.SystemKey == "INPUT_VAT" || row.SystemKey == "OUTPUT_VAT" ||
+                    row.SystemKey == "INPUT_CGST" || row.SystemKey == "INPUT_SGST" ||
+                    row.SystemKey == "INPUT_IGST" || row.SystemKey == "OUTPUT_CGST" ||
+                    row.SystemKey == "OUTPUT_SGST" || row.SystemKey == "OUTPUT_IGST"))
+                .Select(row => new { row.CompanyId, row.SystemKey })
+                .ToListAsync(cancellationToken);
+            var generalVatSetupCompanyIds = taxAccounts
+                .GroupBy(row => row.CompanyId)
+                .Where(group =>
+                    group.Any(row => row.SystemKey == "INPUT_VAT") &&
+                    group.Any(row => row.SystemKey == "OUTPUT_VAT"))
+                .Select(group => group.Key)
+                .ToArray();
+            var indiaGstSetupCompanyIds = taxAccounts
+                .GroupBy(row => row.CompanyId)
+                .Where(group =>
+                    group.Any(row => row.SystemKey == "INPUT_CGST") &&
+                    group.Any(row => row.SystemKey == "INPUT_SGST") &&
+                    group.Any(row => row.SystemKey == "INPUT_IGST") &&
+                    group.Any(row => row.SystemKey == "OUTPUT_CGST") &&
+                    group.Any(row => row.SystemKey == "OUTPUT_SGST") &&
+                    group.Any(row => row.SystemKey == "OUTPUT_IGST"))
+                .Select(group => group.Key)
+                .ToArray();
 
             return Ok(new
             {
                 companies,
+                generalVatSetupCompanyIds,
+                indiaGstSetupCompanyIds,
                 types = types.Select(row => new
                 {
                     row.Id,
@@ -190,6 +219,14 @@ namespace AccountingService.API.Controllers
                 dto.Components.Sum(item => item.Rate) > 100)
             {
                 throw new ValidationException("Enter each configured tax component once, using rates between 0 and 100 with at most four decimal places; their total cannot exceed 100%.");
+            }
+
+            if (type.Treatment == "IndiaCgstSgst" &&
+                dto.Components.Single(item => item.Name == "CGST").Rate !=
+                dto.Components.Single(item => item.Name == "SGST").Rate)
+            {
+                throw new ValidationException(
+                    "CGST and SGST must have equal rates. Enter half of the total GST rate in each component.");
             }
 
             if (string.IsNullOrWhiteSpace(dto.Name))

@@ -328,6 +328,44 @@ namespace SalesInvoiceService.API.Migrations
                     b.ToTable("PaymentModes", "sales");
                 });
 
+            modelBuilder.Entity("SalesInvoiceService.API.Models.PaymentTerm", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("PaymentTerms", "sales");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsActive = true,
+                            Name = "Full Payment"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            IsActive = true,
+                            Name = "Partial Payment"
+                        });
+                });
+
             modelBuilder.Entity("SalesInvoiceService.API.Models.SalesCreditNote", b =>
                 {
                     b.Property<int>("Id")
