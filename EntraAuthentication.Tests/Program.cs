@@ -60,7 +60,7 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     ["MicrosoftWeb:FrontendUrl"] = "http://localhost:5173/",
     ["Jwt:Issuer"] = "MERIT-test",
     ["Jwt:Audience"] = "MERIT-test",
-    ["Jwt:ExpiryMinutes"] = "30",
+    ["Jwt:ExpiryMinutes"] = "480",
     ["Jwt:PrivateKey"] = meritRsa.ExportPkcs8PrivateKeyPem(),
     ["DevelopmentAdmin:Username"] = "test-admin",
     ["DevelopmentAdmin:Password"] = "local-test-password"
@@ -185,6 +185,16 @@ try
     var cookie = login.Headers.GetValues("Set-Cookie").First().Split(';')[0];
     client.DefaultRequestHeaders.Add("Cookie", cookie);
     await Expect(await client.GetAsync("api/development-admin/session"), HttpStatusCode.OK);
+    await Expect(await client.PostAsync("api/development-admin/refresh", null), HttpStatusCode.BadRequest);
+    client.DefaultRequestHeaders.Add("X-Finance-Session-Refresh", "1");
+    using (var renewal = await client.PostAsync("api/development-admin/refresh", null))
+    {
+        Check(renewal.StatusCode == HttpStatusCode.NoContent &&
+            renewal.Headers.GetValues("Set-Cookie").Any(value =>
+                value.StartsWith(cookie.Split('=')[0] + "=")),
+            "Active local Admin requests renew the development cookie.");
+    }
+    client.DefaultRequestHeaders.Remove("X-Finance-Session-Refresh");
     await Expect(await client.GetAsync("test/admin"), HttpStatusCode.OK);
     await Expect(await client.GetAsync("api/auth/session"), HttpStatusCode.Unauthorized);
     Check(true, "The Admin cookie still works and cannot enter the JWT-only session endpoint.");

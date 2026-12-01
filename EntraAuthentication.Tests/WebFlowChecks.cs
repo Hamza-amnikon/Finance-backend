@@ -81,6 +81,8 @@ internal static class WebFlowChecks
             user.RoleId.ToString() && parsed.Header.Alg == SecurityAlgorithms.RsaSha256 &&
             parsed.ValidTo > DateTime.UtcNow && parsed.Claims.Any(claim => claim.Type == "jti"),
             "The backend issues a signed, expiring MERIT JWT with the existing user and role 14.");
+        Require(parsed.ValidTo <= DateTime.UtcNow.AddMinutes(MeritJwtSettings.IdleTimeoutMinutes),
+            "The MERIT JWT cannot outlive the inactivity limit even when configured for eight hours.");
         Require(callback.Headers.Location!.Query.Length == 0 && callback.Headers.Location.Fragment.Length == 0,
             "The JWT never appears in the redirect URL.");
         client.DefaultRequestHeaders.Clear();
@@ -106,12 +108,29 @@ internal static class WebFlowChecks
         Require(missingCsrf.StatusCode == HttpStatusCode.BadRequest,
             "Cookie logout rejects requests without an antiforgery token: " +
             missingCsrf.StatusCode + " " + await missingCsrf.Content.ReadAsStringAsync());
+        using var missingRefreshCsrf = await client.PostAsync("api/auth/refresh", null);
+        Require(missingRefreshCsrf.StatusCode == HttpStatusCode.BadRequest,
+            "Cookie renewal rejects requests without an antiforgery token.");
         using var csrf = await client.GetAsync("api/auth/csrf");
         var csrfData = await csrf.Content.ReadFromJsonAsync<CsrfResponse>();
         var antiforgeryCookie = csrf.Headers.GetValues("Set-Cookie").First().Split(';')[0];
         client.DefaultRequestHeaders.Remove("Cookie");
         client.DefaultRequestHeaders.Add("Cookie", sessionCookie + "; " + antiforgeryCookie);
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrfData!.Token);
+        using var renewal = await client.PostAsync("api/auth/refresh", null);
+        Require(renewal.StatusCode == HttpStatusCode.OK,
+            "An active verified session can be renewed before expiration.");
+        var renewedCookie = renewal.Headers.GetValues("Set-Cookie")
+            .Single(value => value.StartsWith(MeritJwtCookie.Name + "="))
+            .Split(';')[0];
+        var renewedToken = new JwtSecurityTokenHandler().ReadJwtToken(
+            renewedCookie[(MeritJwtCookie.Name.Length + 1)..]);
+        Require(renewedToken.Claims.Single(claim => claim.Type == "jti").Value !=
+            parsed.Claims.Single(claim => claim.Type == "jti").Value &&
+            renewedToken.ValidTo <= DateTime.UtcNow.AddMinutes(MeritJwtSettings.IdleTimeoutMinutes),
+            "Renewal rotates the JWT and keeps the thirty-minute expiry.");
+        client.DefaultRequestHeaders.Remove("Cookie");
+        client.DefaultRequestHeaders.Add("Cookie", renewedCookie + "; " + antiforgeryCookie);
         using var logout = await client.PostAsync("api/auth/logout", null);
         Require(logout.StatusCode == HttpStatusCode.NoContent &&
             logout.Headers.GetValues("Set-Cookie").Any(value => value.StartsWith(MeritJwtCookie.Name + "=;")),

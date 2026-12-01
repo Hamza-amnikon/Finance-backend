@@ -8,6 +8,13 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 SET LOCK_TIMEOUT 10000;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
 
 IF DB_NAME() <> N'SparkFinance'
 BEGIN
@@ -35,7 +42,6 @@ VALUES
     (N'banking', N'InternalPaymentRequests'),
     (N'banking', N'InternalPaymentRequestTransfers'),
     (N'banking', N'PaymentBankingLinks'),
-    (N'dbo', N'ClientMaster'),
     (N'estimates', N'EstimateNumberCounters'),
     (N'estimates', N'SalesEstimateItems'),
     (N'estimates', N'SalesEstimates'),
@@ -56,7 +62,6 @@ VALUES
     (N'purchases', N'VendorCreditItems'),
     (N'purchases', N'VendorCreditNumberCounters'),
     (N'purchases', N'VendorCredits'),
-    (N'purchases', N'VendorMaster'),
     (N'sales', N'CreditNoteNumberCounters'),
     (N'sales', N'CustomerCreditApplications'),
     (N'sales', N'InvoiceNumberCounters'),
@@ -66,8 +71,8 @@ VALUES
     (N'sales', N'SalesInvoicePayments'),
     (N'sales', N'SalesInvoices');
 
-IF (SELECT COUNT(*) FROM sys.tables) <> 71 OR
-    (SELECT COUNT(*) FROM @Targets) <> 40 OR
+IF (SELECT COUNT(*) FROM sys.tables) <> 72 OR
+    (SELECT COUNT(*) FROM @Targets) <> 38 OR
     EXISTS
     (
         SELECT 1

@@ -5,6 +5,8 @@ namespace RoleService.API.Authentication
 {
     public class MeritJwtSettings
     {
+        public const int IdleTimeoutMinutes = 30;
+
         public string Issuer { get; set; } = string.Empty;
 
         public string Audience { get; set; } = string.Empty;

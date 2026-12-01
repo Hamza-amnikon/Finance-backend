@@ -156,6 +156,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddScoped<PurchaseBillReversalService>();
+builder.Services.AddScoped<PaymentMadeReversalService>();
 
 var app = builder.Build();
 

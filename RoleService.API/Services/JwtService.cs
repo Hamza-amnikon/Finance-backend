@@ -31,7 +31,9 @@ namespace RoleService.API.Services
             }
 
             var now = DateTime.UtcNow;
-            var expires = now.AddMinutes(_settings.ExpiryMinutes);
+            var expires = now.AddMinutes(Math.Min(
+                _settings.ExpiryMinutes,
+                MeritJwtSettings.IdleTimeoutMinutes));
             var claims = new[]
             {
                 new Claim("sub", principal.FindFirstValue(ClaimTypes.NameIdentifier)!),

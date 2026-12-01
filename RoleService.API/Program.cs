@@ -33,7 +33,7 @@ if (builder.Environment.IsDevelopment())
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(MeritJwtSettings.IdleTimeoutMinutes);
             options.SlidingExpiration = false;
             options.Events.OnRedirectToLogin = context =>
             {

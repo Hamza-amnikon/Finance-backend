@@ -106,7 +106,19 @@ namespace BankingService.API.Services
                 .Select(row => new PaymentBankingCandidate { Source = row.Source, Id = row.SourcePaymentId })
                 .ToListAsync(cancellationToken);
 
-            foreach (var candidate in candidates.Concat(retries).Concat(tracked)
+            var voidedPayments = await _context.Database.SqlQuery<PaymentBankingCandidate>($"""
+                SELECT TOP (100) 'Made' AS [Source], p.[Id]
+                FROM [purchases].[PaymentsMade] p
+                JOIN [banking].[PaymentBankingLinks] l
+                    ON l.[Source] = 'Made' AND l.[SourcePaymentId] = p.[Id]
+                WHERE p.[Status] = 'Voided'
+                    AND l.[AccountingJournalEntryId] IS NOT NULL
+                    AND l.[AccountingState] <> 'Reversed'
+                    AND l.[NextAttemptAtUtc] <= {_time.GetUtcNow().UtcDateTime}
+                ORDER BY p.[Id]
+                """).ToListAsync(cancellationToken);
+
+            foreach (var candidate in candidates.Concat(retries).Concat(tracked).Concat(voidedPayments)
                 .DistinctBy(row => (row.Source, row.Id)))
             {
                 try
@@ -257,10 +269,14 @@ namespace BankingService.API.Services
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            await PostAccountingAsync(
-                payment,
-                link,
-                cancellationToken);
+            if (payment.Source == "Made" && payment.Status == "Voided")
+            {
+                await ReverseAccountingAsync(payment, link, cancellationToken);
+            }
+            else
+            {
+                await PostAccountingAsync(payment, link, cancellationToken);
+            }
         }
 
         public async Task ResolveReceivedAsync(
@@ -723,6 +739,84 @@ namespace BankingService.API.Services
         {
             return _context.BankReconciliations.AnyAsync(row => row.BankAccountId == accountId &&
                 row.Status == "Completed" && row.PeriodEnd >= date, cancellationToken);
+        }
+
+        private async Task ReverseAccountingAsync(
+            PaymentBankingSource payment,
+            PaymentBankingLink link,
+            CancellationToken cancellationToken)
+        {
+            if (!link.AccountingJournalEntryId.HasValue ||
+                link.AccountingState == "Reversed")
+            {
+                return;
+            }
+
+            if (link.BankTransactionId.HasValue &&
+                !link.ReversalTransactionId.HasValue)
+            {
+                link.AccountingState = "NeedsReview";
+                link.AccountingMessage =
+                    "Reverse the linked bank entry before reversing the payment accounting entry.";
+                link.NextAttemptAtUtc = _time.GetUtcNow().UtcDateTime.AddMinutes(1);
+                await _context.SaveChangesAsync(cancellationToken);
+                return;
+            }
+
+            if (link.ReversalTransactionId.HasValue)
+            {
+                var reversalStatus = await _context.BankTransactions
+                    .AsNoTracking()
+                    .Where(row => row.Id == link.ReversalTransactionId.Value)
+                    .Select(row => row.Status)
+                    .SingleAsync(cancellationToken);
+
+                if (reversalStatus != "Posted")
+                {
+                    link.AccountingState = "NeedsReview";
+                    link.AccountingMessage =
+                        "Post the bank reversal before reversing the payment accounting entry.";
+                    link.NextAttemptAtUtc = _time.GetUtcNow().UtcDateTime.AddMinutes(1);
+                    await _context.SaveChangesAsync(cancellationToken);
+                    return;
+                }
+            }
+
+            try
+            {
+                var result = await _accounting.ReversePaymentMadeAsync(
+                    payment.Id,
+                    cancellationToken);
+
+                if (result.Status != "Reversed")
+                {
+                    throw new InvalidOperationException(
+                        "AccountingService did not confirm the vendor payment reversal.");
+                }
+
+                link.AccountingState = "Reversed";
+                link.AccountingMessage = "";
+            }
+            catch (Exception exception)
+                when (RequestCancellation.IsCancellation(exception, cancellationToken))
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                link.AccountingState = "NeedsReview";
+                link.AccountingMessage = exception.Message.Length <= 1000
+                    ? exception.Message
+                    : exception.Message[..1000];
+                link.NextAttemptAtUtc = _time.GetUtcNow().UtcDateTime.AddMinutes(1);
+
+                _logger.LogWarning(
+                    exception,
+                    "Vendor payment {PaymentId} accounting reversal will retry.",
+                    payment.Id);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         private async Task PostAccountingAsync(
