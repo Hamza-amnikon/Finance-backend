@@ -8,3 +8,4 @@ backups/
 *.tmp
 Finance-backend/
 PermissionService.API/appsettings.Local.json
+tmp/role-permission-build/appsettings.Local.json
