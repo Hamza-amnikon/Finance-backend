@@ -27,6 +27,9 @@ namespace SalesInvoiceService.API.Data
         public DbSet<PaymentMode> PaymentModes =>
             Set<PaymentMode>();
 
+        public DbSet<PaymentTerm> PaymentTerms =>
+            Set<PaymentTerm>();
+
         public DbSet<BranchMaster> BranchMasters =>
             Set<BranchMaster>();
 
@@ -445,6 +448,37 @@ namespace SalesInvoiceService.API.Data
 
                 entity.HasIndex(x => x.Name)
                     .IsUnique();
+            });
+
+            modelBuilder.Entity<PaymentTerm>(entity =>
+            {
+                entity.ToTable("PaymentTerms", "sales");
+
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.Id)
+                    .UseIdentityColumn();
+
+                entity.Property(x => x.Name)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.HasIndex(x => x.Name)
+                    .IsUnique();
+
+                entity.HasData(
+                    new PaymentTerm
+                    {
+                        Id = 1,
+                        Name = "Full Payment",
+                        IsActive = true
+                    },
+                    new PaymentTerm
+                    {
+                        Id = 2,
+                        Name = "Partial Payment",
+                        IsActive = true
+                    });
             });
 
             modelBuilder.Entity<BranchMaster>(entity =>

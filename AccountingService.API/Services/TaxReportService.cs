@@ -70,7 +70,8 @@ namespace AccountingService.API.Services
                     row.Id,
                     row.Code,
                     row.Name,
-                    row.SystemKey
+                    row.SystemKey,
+                    row.IsActive
                 })
                 .OrderBy(row => row.Code)
                 .ToListAsync(cancellationToken);
@@ -116,6 +117,11 @@ namespace AccountingService.API.Services
             foreach (var account in accounts)
             {
                 byAccount.TryGetValue(account.Id, out var movement);
+                if (!account.IsActive && movement == null)
+                {
+                    continue;
+                }
+
                 var opening = (movement?.BeforeDebit ?? 0m) -
                     (movement?.BeforeCredit ?? 0m);
                 var debit = movement?.PeriodDebit ?? 0m;

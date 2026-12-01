@@ -13,5 +13,10 @@ namespace BankingService.API.Services
             PostPaymentMadeAsync(
                 PaymentMadeAccountingPostingDto posting,
                 CancellationToken cancellationToken);
+
+        Task<PaymentMadeAccountingResultDto>
+            ReversePaymentMadeAsync(
+                int paymentId,
+                CancellationToken cancellationToken);
     }
 }

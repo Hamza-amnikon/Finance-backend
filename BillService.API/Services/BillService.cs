@@ -152,6 +152,28 @@ namespace BillService.API.Services
                                 {
                                     bill.DueDate = issueDetails.DueDate;
                                 }
+
+                                if (status == BillStatus.Issued && issueDetails?.LineAccounts != null)
+                                {
+                                    var lineAccounts = issueDetails.LineAccounts;
+                                    var accountsByLine = lineAccounts
+                                        .GroupBy(item => item.LineNumber)
+                                        .ToDictionary(group => group.Key, group => group.ToList());
+
+                                    if (lineAccounts.Count != bill.Items.Count ||
+                                        accountsByLine.Any(group => group.Value.Count != 1) ||
+                                        bill.Items.Any(item => !accountsByLine.ContainsKey(item.LineNumber)))
+                                    {
+                                        throw new ArgumentException(
+                                            "Select one expense or asset account for every bill line.");
+                                    }
+
+                                    foreach (var item in bill.Items)
+                                    {
+                                        item.AccountCode = accountsByLine[item.LineNumber][0]
+                                            .AccountCode?.Trim() ?? "";
+                                    }
+                                }
                                 await ValidateIssueAsync(bill, token);
                             },
                             cancellationToken);
@@ -224,6 +246,27 @@ namespace BillService.API.Services
             if (bill.Items.Any(item => string.IsNullOrWhiteSpace(item.AccountCode)))
             {
                 throw new ArgumentException("Select an expense or asset account for every bill line before issuing.");
+            }
+
+            foreach (var accountCode in bill.Items
+                .Select(item => item.AccountCode.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var validAccount = await _context.Database.SqlQuery<int>($"""
+                    SELECT COUNT(1) AS [Value]
+                    FROM [accounting].[Accounts]
+                    WHERE [CompanyId] = {branch.AccountingCompanyId.Value}
+                        AND [Code] = {accountCode}
+                        AND [Type] IN (N'Expense', N'Asset')
+                        AND [IsActive] = 1
+                        AND [IsPostingAccount] = 1
+                    """).SingleAsync(cancellationToken);
+
+                if (validAccount != 1)
+                {
+                    throw new ArgumentException(
+                        $"Account {accountCode} is not an active expense or asset account for this company.");
+                }
             }
 
             var currency = await _context.Currencies.SingleOrDefaultAsync(row => row.CurrencyCode == bill.Currency && row.IsActive, cancellationToken);

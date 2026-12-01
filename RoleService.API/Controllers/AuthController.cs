@@ -99,6 +99,27 @@ namespace RoleService.API.Controllers
             return NoContent();
         }
 
+        [HttpPost("refresh")]
+        [Authorize(AuthenticationSchemes = FinanceAuthenticationSchemes.MeritBearer)]
+        public IActionResult Refresh([FromServices] IJwtService jwtService)
+        {
+            Response.Headers.CacheControl = "no-store";
+
+            if (!Request.Cookies.ContainsKey(MeritJwtCookie.Name) ||
+                !string.IsNullOrWhiteSpace(Request.Headers.Authorization))
+            {
+                return Unauthorized();
+            }
+
+            var issued = jwtService.GenerateToken(User);
+            Response.Cookies.Append(
+                MeritJwtCookie.Name,
+                issued.Token,
+                MeritJwtCookie.CreateOptions(issued.ExpiresUtc));
+
+            return Ok(new { expiresUtc = issued.ExpiresUtc });
+        }
+
         [HttpGet("session")]
         [Authorize(AuthenticationSchemes = FinanceAuthenticationSchemes.MicrosoftSession)]
         public ActionResult<UserSessionResponse> GetSession()

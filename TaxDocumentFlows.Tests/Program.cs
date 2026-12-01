@@ -18,6 +18,14 @@ using B = BillService.API.Models;
 using BD = BillService.API.DTOs;
 using BS = BillService.API.Services;
 
+GeneralVatPostingChecks.Run();
+IndiaSplitGstPostingChecks.Run();
+
+if (args.Contains("--posting-checks-only"))
+{
+    return;
+}
+
 var database = "TaxFlowTests_" + Guid.NewGuid().ToString("N");
 var connection = $@"Server=(localdb)\MSSQLLocalDB;Database={database};Trusted_Connection=True;TrustServerCertificate=True";
 await using var invoices = new SalesInvoiceDbContext(new DbContextOptionsBuilder<SalesInvoiceDbContext>().UseSqlServer(connection).Options);
@@ -26,7 +34,6 @@ await using var orders = new PurchaseOrderDbContext(new DbContextOptionsBuilder<
 await using var bills = new BillDbContext(new DbContextOptionsBuilder<BillDbContext>().UseSqlServer(connection).Options);
 var created = false;
 var checks = DiscountCalculationChecks.Run();
-GeneralVatPostingChecks.Run();
 void Check(bool condition, string message)
 {
     if (!condition)

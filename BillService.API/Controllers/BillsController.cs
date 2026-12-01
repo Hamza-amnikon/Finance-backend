@@ -96,6 +96,51 @@ namespace BillService.API.Controllers
             }, cancellationToken);
         }
 
+        [HttpGet("from-purchase-order/{purchaseOrderId:int:min(1)}")]
+        [FinanceBranchRead("/purchases/bills")]
+        public Task<IActionResult> GetByPurchaseOrder(
+            int purchaseOrderId,
+            CancellationToken cancellationToken)
+        {
+            return HandleReadAsync(async () =>
+            {
+                var scope = await _access.GetAsync(
+                    Request,
+                    "/purchases/bills",
+                    cancellationToken);
+
+                Response.Headers.CacheControl = "no-store";
+
+                if (scope.Status != 200)
+                {
+                    return StatusCode(scope.Status);
+                }
+
+                var branch = await _context.Database.SqlQuery<string>($"""
+                    SELECT [Branch] AS [Value]
+                    FROM [purchases].[PurchaseOrders]
+                    WHERE [Id] = {purchaseOrderId}
+                    """).SingleOrDefaultAsync(cancellationToken);
+
+                if (branch == null || !scope.Allows(branch))
+                {
+                    return NotFound();
+                }
+
+                var bill = await _context.Bills
+                    .AsNoTracking()
+                    .Where(row => row.SourcePurchaseOrderId == purchaseOrderId)
+                    .Select(row => new
+                    {
+                        row.Id,
+                        row.Status
+                    })
+                    .SingleOrDefaultAsync(cancellationToken);
+
+                return Ok(bill);
+            }, cancellationToken);
+        }
+
         [HttpPost]
         public Task<IActionResult> Create(
             [FromBody] CreateBillDto dto,

@@ -88,6 +88,7 @@ builder.Services.AddScoped<
     ChartOfAccountsSetupService>();
 
 builder.Services.AddScoped<GeneralVatSetupService>();
+builder.Services.AddScoped<IndiaGstSetupService>();
 
 builder.Services.AddScoped<
     IJournalEntryRepository,
@@ -155,6 +156,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddScoped<PurchaseBillReversalService>();
+builder.Services.AddScoped<PaymentMadeReversalService>();
 
 var app = builder.Build();
 

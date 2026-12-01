@@ -177,10 +177,11 @@ try
     context.BankAccounts.AddRange(dubai, india);
     await context.SaveChangesAsync();
     context.ChangeTracker.Clear();
+    var accounting = new CheckAccountingService();
     var service = new PaymentBankingService(
         context,
         settings,
-        new CheckAccountingService(),
+        accounting,
         new CheckExchangeRateService(),
         clock,
         NullLogger<PaymentBankingService>.Instance);
@@ -313,11 +314,27 @@ try
         (await context.BankTransactions.AsNoTracking().SingleAsync(row => row.Id == outEntry.Id)).Status == "Posted",
         "Original bank history is preserved"
     );
+    Check(
+        (await Link("Made", 1)).AccountingState == "Reversed" &&
+        accounting.PaymentMadeReversalCount == 1,
+        "Voiding a posted vendor payment reverses its accounting once"
+    );
     var reverseCount = await context.BankTransactions.CountAsync();
     await service.RunOnceAsync(default);
     Check(
         await context.BankTransactions.CountAsync() == reverseCount,
         "Repeated void processing does not reverse twice"
+    );
+    Check(
+        accounting.PaymentMadeReversalCount == 1,
+        "Repeated void processing does not reverse the journal twice"
+    );
+    await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE purchases.PaymentsMade SET Status='Voided',VoidedDate={now} WHERE Id=5");
+    await service.RunOnceAsync(default);
+    Check(
+        (await Link("Made", 5)).AccountingState == "Reversed" &&
+        accounting.PaymentMadeReversalCount == 2,
+        "Voiding a cash payment reverses accounting without a bank entry"
     );
     await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE expenses.Expenses SET Status='Voided',ModifiedDate={now} WHERE Id=1");
     await service.RunOnceAsync(default);
@@ -330,6 +347,31 @@ try
     await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE purchases.PaymentsMade SET Status='Voided',VoidedDate={now} WHERE Id=6");
     await service.RunOnceAsync(default);
     Check((await Entry("Made", 6)).Status == "Cancelled", "Voiding an uncleared cheque cancels its draft");
+    await Made(11, "Turbhe", "INR", 12);
+    await service.ProcessAsync("Made", 11, default);
+    context.ChangeTracker.Clear();
+    Check((await Link("Made", 11)).AccountingState == "Posted", "New vendor payment has posted accounting");
+    context.BankReconciliations.Add(new BankReconciliation { RequestId = Guid.NewGuid(), BankAccountId = india.Id, CompanyId = india.CompanyId, Currency = "INR", CurrencyDecimalPlaces = 2, PeriodStart = new DateOnly(2026, 10, 23), PeriodEnd = new DateOnly(2026, 10, 23), Status = "Completed", CompletedDate = now });
+    await context.SaveChangesAsync();
+    context.ChangeTracker.Clear();
+    await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE purchases.PaymentsMade SET Status='Voided',VoidedDate={now} WHERE Id=11");
+    await service.ProcessAsync("Made", 11, default);
+    context.ChangeTracker.Clear();
+    var pendingReversal = await Link("Made", 11);
+    Check(
+        (await context.BankTransactions.AsNoTracking().SingleAsync(row => row.Id == pendingReversal.ReversalTransactionId)).Status == "Draft" &&
+        pendingReversal.AccountingState == "NeedsReview" &&
+        accounting.PaymentMadeReversalCount == 2,
+        "Closed bank period holds accounting reversal until the bank reversal is posted"
+    );
+    await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE banking.BankTransactions SET Status='Posted',PostedDate={now} WHERE Id={pendingReversal.ReversalTransactionId}");
+    await service.ProcessAsync("Made", 11, default);
+    context.ChangeTracker.Clear();
+    Check(
+        (await Link("Made", 11)).AccountingState == "Reversed" &&
+        accounting.PaymentMadeReversalCount == 3,
+        "Posting the reviewed bank reversal completes accounting reversal"
+    );
     // Fixing the route and company mapping retries the same payment.
     settings.Value.Routes[1].Branches.Add("Unknown branch");
     await context.Database.ExecuteSqlRawAsync(
@@ -360,6 +402,8 @@ class CheckClock : TimeProvider
 
 class CheckAccountingService : IPaymentAccountingApiService
 {
+    public int PaymentMadeReversalCount { get; private set; }
+
     public Task<PaymentReceivedAccountingResultDto> PostPaymentReceivedAsync(
         PaymentReceivedAccountingPostingDto posting,
         CancellationToken cancellationToken)
@@ -379,6 +423,19 @@ class CheckAccountingService : IPaymentAccountingApiService
         {
             JournalEntryId = posting.PaymentId,
             Status = "Posted"
+        });
+    }
+
+    public Task<PaymentMadeAccountingResultDto> ReversePaymentMadeAsync(
+        int paymentId,
+        CancellationToken cancellationToken)
+    {
+        PaymentMadeReversalCount++;
+
+        return Task.FromResult(new PaymentMadeAccountingResultDto
+        {
+            JournalEntryId = paymentId + 1000,
+            Status = "Reversed"
         });
     }
 }

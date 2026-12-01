@@ -1,5 +1,5 @@
 param(
-    [string]$Server = "172.16.3.10",
+    [string]$Server = "172.31.4.3",
     [int]$Port = 1433,
     [string]$Database = "SparkFinance",
     [string]$UserId = "sa",

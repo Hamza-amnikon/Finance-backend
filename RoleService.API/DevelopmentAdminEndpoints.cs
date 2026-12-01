@@ -31,6 +31,26 @@ namespace RoleService.API
                     Roles = AdminRole
                 });
 
+            routes.MapPost("/refresh", async (HttpContext context) =>
+            {
+                if (context.Request.Headers["X-Finance-Session-Refresh"] != "1")
+                {
+                    return Results.BadRequest();
+                }
+
+                await context.SignInAsync(
+                    CookieAuthenticationDefaults.AuthenticationScheme,
+                    context.User);
+
+                context.Response.Headers.CacheControl = "no-store";
+                return Results.NoContent();
+            })
+                .RequireAuthorization(new AuthorizeAttribute
+                {
+                    AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme,
+                    Roles = AdminRole
+                });
+
             routes.MapPost("/logout", async (HttpContext context) =>
             {
                 await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

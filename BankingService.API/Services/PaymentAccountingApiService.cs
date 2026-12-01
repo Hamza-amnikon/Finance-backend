@@ -81,6 +81,33 @@ namespace BankingService.API.Services
                     "AccountingService returned an empty response.");
         }
 
+        public async Task<PaymentMadeAccountingResultDto>
+            ReversePaymentMadeAsync(
+                int paymentId,
+                CancellationToken cancellationToken)
+        {
+            using var response = await _httpClient.PostAsync(
+                $"api/accounting-postings/payments-made/{paymentId}/reverse",
+                null,
+                cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await ReadErrorAsync(response, cancellationToken);
+
+                throw new HttpRequestException(
+                    error,
+                    null,
+                    response.StatusCode);
+            }
+
+            return await response.Content
+                .ReadFromJsonAsync<PaymentMadeAccountingResultDto>(
+                    cancellationToken: cancellationToken)
+                ?? throw new HttpRequestException(
+                    "AccountingService returned an empty reversal response.");
+        }
+
         private static async Task<string> ReadErrorAsync(
             HttpResponseMessage response,
             CancellationToken cancellationToken)
