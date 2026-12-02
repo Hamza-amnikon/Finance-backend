@@ -16,6 +16,12 @@ namespace SparkFinance.Auditing
     public static class FinanceAudit
     {
         public const string VerifiedActorItem = "Finance.VerifiedActorId";
+
+        private sealed class SalesInvoiceAuditContext
+        {
+            public string Branch { get; set; } = "";
+            public string ClientName { get; set; } = "";
+        }
         public static readonly JsonSerializerOptions JsonOptions = new()
         {
             Converters =
@@ -201,6 +207,31 @@ namespace SparkFinance.Auditing
             actor ??= kind == "System" ? "System / background process" : "Identity unavailable";
             actor = actor[..Math.Min(actor.Length, 200)];
             var snapshot = after ?? before;
+
+            if (entityType == "SalesInvoicePayment" &&
+                int.TryParse(snapshot?.GetValueOrDefault("SalesInvoiceId")?.ToString(), out var invoiceId))
+            {
+                var invoiceQuery = mySqlAudit
+                    ? "SELECT Branch, ClientName FROM sales__SalesInvoices WHERE Id = {0}"
+                    : "SELECT Branch, ClientName FROM sales.SalesInvoices WHERE Id = {0}";
+                var invoice = await context.Database.SqlQueryRaw<SalesInvoiceAuditContext>(
+                    invoiceQuery, invoiceId).SingleOrDefaultAsync(cancellationToken);
+
+                if (invoice != null)
+                {
+                    foreach (var values in new[] { before, after })
+                    {
+                        if (values == null)
+                        {
+                            continue;
+                        }
+
+                        values["Branch"] = invoice.Branch;
+                        values["ClientName"] = invoice.ClientName;
+                    }
+                }
+            }
+
             var branch = snapshot?.GetValueOrDefault("Branch")?.ToString();
             int? companyId = int.TryParse(snapshot?.GetValueOrDefault("CompanyId")?.ToString(), out var company) ? company : null;
             var service = context.GetType().Assembly.GetName().Name ?? "Unknown service";

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SparkFinance.Auditing;
 
 namespace SparkFinance.Http
 {
@@ -47,6 +48,11 @@ namespace SparkFinance.Http
 
                 var payload = await response.Content.ReadFromJsonAsync<CompanyAccessResponse>(cancellationToken)
                     ?? throw new HttpRequestException("Accounting Service returned no company scope.");
+
+                if (!string.IsNullOrWhiteSpace(payload.ActorId))
+                {
+                    request.HttpContext.Items[FinanceAudit.VerifiedActorItem] = payload.ActorId;
+                }
 
                 return new FinanceCompanyScope(
                     200,
