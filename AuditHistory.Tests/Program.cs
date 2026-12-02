@@ -38,7 +38,7 @@ try
     await expenses.Database.MigrateAsync();
     created = true;
     await expenses.Database.ExecuteSqlRawAsync("CREATE SCHEMA sales;");
-    await expenses.Database.ExecuteSqlRawAsync("CREATE TABLE sales.SalesInvoices (Id int, InvoiceNumber nvarchar(50), Branch nvarchar(100), Currency nvarchar(3), Status nvarchar(20), GrandTotal decimal(18,2)); INSERT INTO sales.SalesInvoices VALUES (42,'INV-BASELINE','Office','INR','Issued',100);");
+    await expenses.Database.ExecuteSqlRawAsync("CREATE TABLE sales.SalesInvoices (Id int, InvoiceNumber nvarchar(50), Branch nvarchar(100), ClientName nvarchar(200), Currency nvarchar(3), Status nvarchar(20), GrandTotal decimal(18,2)); INSERT INTO sales.SalesInvoices VALUES (42,'INV-BASELINE','Office','Example Client','INR','Issued',100);");
     await context.Database.MigrateAsync();
     var baseline = await context.AuditEvents.AsNoTracking().SingleAsync();
     Check(
@@ -161,7 +161,7 @@ try
         {
             EntityId = "activity-created", EntityType = "SalesInvoicePayment", Action = "Created",
             ActorKind = "System", Service = "SalesInvoiceService.API", AtUtc = DateTimeOffset.UtcNow,
-            AfterJson = "{\"Amount\":85}"
+            AfterJson = "{\"Amount\":85,\"ClientName\":\"Example Client\"}"
         }
     };
     context.AuditEvents.AddRange(new AuditEvent
@@ -210,6 +210,18 @@ try
         })!;
         var mapped = await context.AuditEvents.AsNoTracking().OrderByDescending(row => row.Id).FirstAsync();
         Check(mapped.Branch == "Turbhe", "New accounting events resolve a uniquely mapped Turbhe company");
+        await context.Database.ExecuteSqlRawAsync("UPDATE sales.SalesInvoices SET Branch = 'Dubai' WHERE Id = 42");
+        await (Task)writer.Invoke(null, new object?[]
+        {
+            context, "SalesInvoicePayment", "payment-branch-test", "Created", null,
+            new Dictionary<string, object?> { ["SalesInvoiceId"] = 42, ["Amount"] = 25 },
+            CancellationToken.None
+        })!;
+        var paymentEvent = await context.AuditEvents.AsNoTracking()
+            .OrderByDescending(row => row.Id).FirstAsync();
+        Check(paymentEvent.Branch == "Dubai" &&
+            paymentEvent.AfterJson!.Contains("Example Client"),
+            "Customer payment audit captures the invoice branch and client");
         await context.Database.ExecuteSqlRawAsync("INSERT INTO amnikon.Branches VALUES ('Other branch',2)");
         await (Task)writer.Invoke(null, new object?[]
         {
@@ -382,6 +394,15 @@ try
         "Baseline snapshots stay separate from business changes");
     Check(businessIds.Contains("activity-invalid") && businessIds.Contains("activity-case"),
         "Invalid snapshots load safely and case-sensitive financial changes remain visible");
+    var related = JsonNode.Parse(await client.GetStringAsync(
+        "/api/audit-history?activity=Business&relatedTo=Example%20Client"))!;
+    Check(related["total"]!.GetValue<int>() == 1 &&
+        related["data"]![0]!["relatedTo"]!.GetValue<string>() == "Example Client",
+        "Related client filters use captured audit data");
+    var actorFiltered = JsonNode.Parse(await client.GetStringAsync(
+        "/api/audit-history?activity=Technical&actor=System%20%2F%20background%20process"))!;
+    Check(actorFiltered["total"]!.GetValue<int>() == 1,
+        "Actor filter uses the saved identity without inventing a name");
     var technicalCsv = await client.GetStringAsync("/api/audit-history/export?activity=Technical");
     Check(technicalCsv.Contains("activity-retry") && !technicalCsv.Contains("activity-money"),
         "Export uses the same activity classification as the list");
