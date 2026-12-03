@@ -33,6 +33,12 @@ namespace SalesInvoiceService.API.Repositories
             SalesCreditNote creditNote,
             CancellationToken cancellationToken);
 
+        Task<SalesCreditNote?> UpdateDraftAsync(
+            int id,
+            byte[] rowVersion,
+            SalesCreditNote creditNote,
+            CancellationToken cancellationToken);
+
         Task<SalesCreditNote?> IssueAsync(
             int id,
             byte[] rowVersion,

@@ -6,6 +6,8 @@ namespace SalesInvoiceService.API.DTOs
 
         public DateTime? VoidedDate { get; set; }
 
+        public DateTime? EmailSentAtUtc { get; set; }
+
         public string VoidReason { get; set; } = string.Empty;
 
         public int Id { get; set; }

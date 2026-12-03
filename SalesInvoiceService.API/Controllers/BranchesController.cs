@@ -18,6 +18,109 @@ namespace SalesInvoiceService.API.Controllers
             _service = service;
         }
 
+        [HttpGet("estimate-document-profile")]
+        public async Task<IActionResult> GetEstimateDocumentProfile(
+            [FromQuery] string branch,
+            [FromServices] FinanceCompanyAccess access,
+            CancellationToken cancellationToken)
+        {
+            var scope = await access.GetAsync(Request, "/sales/estimates", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
+            {
+                return StatusCode(403);
+            }
+
+            var branchRecord = await _service.GetByNameAsync(branch, cancellationToken);
+            if (branchRecord == null || !branchRecord.IsActive)
+            {
+                return NotFound(new
+                {
+                    message = "The estimate branch is unavailable."
+                });
+            }
+
+            var profile = await _service.GetInvoiceProfileAsync(
+                branchRecord.Id,
+                cancellationToken);
+            if (profile == null)
+            {
+                return NotFound();
+            }
+
+            Response.Headers.CacheControl = "no-store";
+            return Ok(new BranchInvoiceProfileFieldsDto
+            {
+                CompanyName = profile.CompanyName,
+                Address = profile.Address,
+                CountryCode = profile.CountryCode,
+                CompanyRegistrationNumber = profile.CompanyRegistrationNumber,
+                TaxRegistrationNumber = profile.TaxRegistrationNumber,
+                BankAccountName = profile.BankAccountName,
+                BankName = profile.BankName,
+                BankAccountNumber = profile.BankAccountNumber,
+                BankIban = profile.BankIban,
+                BankSwiftCode = profile.BankSwiftCode,
+                Phone = profile.Phone,
+                Email = profile.Email,
+                InvoiceNotes = profile.InvoiceNotes
+            });
+        }
+
+        [HttpGet("purchase-order-document-profile")]
+        public async Task<IActionResult> GetPurchaseOrderDocumentProfile(
+            [FromQuery] string branch,
+            [FromServices] FinanceCompanyAccess access,
+            CancellationToken cancellationToken)
+        {
+            var scope = await access.GetAsync(Request, "/purchases/orders", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
+            {
+                return StatusCode(403);
+            }
+
+            var branchRecord = await _service.GetByNameAsync(branch, cancellationToken);
+            if (branchRecord == null || !branchRecord.IsActive)
+            {
+                return NotFound(new
+                {
+                    message = "The purchase order branch is unavailable."
+                });
+            }
+
+            var profile = await _service.GetInvoiceProfileAsync(
+                branchRecord.Id,
+                cancellationToken);
+            if (profile == null)
+            {
+                return NotFound(new
+                {
+                    message = "The branch document details are unavailable."
+                });
+            }
+
+            Response.Headers.CacheControl = "no-store";
+            return Ok(new BranchInvoiceProfileFieldsDto
+            {
+                CompanyName = profile.CompanyName,
+                Address = profile.Address,
+                CountryCode = profile.CountryCode,
+                CompanyRegistrationNumber = profile.CompanyRegistrationNumber,
+                TaxRegistrationNumber = profile.TaxRegistrationNumber,
+                Phone = profile.Phone,
+                Email = profile.Email
+            });
+        }
+
         [HttpGet("{id:int}/invoice-profile")]
         public async Task<IActionResult> GetInvoiceProfile(
             int id,

@@ -41,6 +41,7 @@ builder.Services.AddScoped<
     BillRepository>();
 
 builder.Services.AddScoped<BillTaxSettingsService>();
+builder.Services.AddScoped<BillEmailService>();
 
 // Bill services
 builder.Services.AddScoped<

@@ -346,6 +346,450 @@ namespace SalesInvoiceService.API.Controllers
             }
         }
 
+        [HttpPost("{id:int}/email")]
+        public async Task<IActionResult> Email(
+            int id,
+            [FromServices] FinanceCompanyAccess access,
+            [FromServices] InvoiceEmailService emailService,
+            [FromServices] IClientApiService clientApiService,
+            CancellationToken cancellationToken)
+        {
+            var scope = await access.GetAsync(Request, "/sales/invoices", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            var invoice = await _invoiceService.GetByIdAsync(id, cancellationToken);
+            if (invoice == null || !scope.Allows(invoice.Branch))
+            {
+                return NotFound();
+            }
+
+            if (!scope.AllowsAction(invoice.Branch, scope.ExportableBranches))
+            {
+                return StatusCode(403);
+            }
+
+            if (invoice.Status != SalesInvoiceStatus.Issued)
+            {
+                return Conflict(new
+                {
+                    message = "Only issued invoices can be emailed."
+                });
+            }
+
+            try
+            {
+                var client = await clientApiService.GetByIdAsync(
+                    invoice.ClientId,
+                    cancellationToken);
+                if (string.IsNullOrWhiteSpace(client?.Email))
+                {
+                    return Conflict(new
+                    {
+                        message = "Add an email address to this client before sending the invoice."
+                    });
+                }
+
+                await emailService.SendAsync(
+                    invoice,
+                    client.Email,
+                    scope.ActorId,
+                    cancellationToken);
+
+                return Ok(new
+                {
+                    message = "Invoice email sent."
+                });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return StatusCode(503, new
+                {
+                    message = exception.Message
+                });
+            }
+            catch (FormatException)
+            {
+                return BadRequest(new
+                {
+                    message = "Enter a valid recipient email address."
+                });
+            }
+            catch (System.Net.Mail.SmtpException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "The email provider did not accept this message. Check its settings before retrying."
+                });
+            }
+            catch (MailKit.CommandException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "The email provider did not accept this message. Check delivery before retrying."
+                });
+            }
+            catch (MailKit.ProtocolException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "The email provider connection failed. Check delivery before retrying."
+                });
+            }
+            catch (MailKit.Security.AuthenticationException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "Invoice email authentication failed. Ask an administrator to check the SMTP credentials."
+                });
+            }
+            catch (System.Net.Sockets.SocketException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "The email provider could not be reached."
+                });
+            }
+            catch (IOException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "Invoice email could not be prepared or delivered."
+                });
+            }
+        }
+
+        [HttpPost("{id:int}/payments/{paymentId:int}/email")]
+        public async Task<IActionResult> EmailPaymentInvoice(
+            int id,
+            int paymentId,
+            [FromServices] FinanceCompanyAccess access,
+            [FromServices] ISalesInvoicePaymentService paymentService,
+            [FromServices] IClientApiService clientApiService,
+            [FromServices] InvoiceEmailService emailService,
+            [FromServices] SalesInvoiceService.API.Data.SalesInvoiceDbContext paymentContext,
+            CancellationToken cancellationToken)
+        {
+            var scope = await access.GetAsync(Request, "/sales/invoices", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            var invoice = await _invoiceService.GetByIdAsync(id, cancellationToken);
+            if (invoice == null || !scope.Allows(invoice.Branch))
+            {
+                return NotFound();
+            }
+
+            if (!scope.AllowsAction(invoice.Branch, scope.ExportableBranches))
+            {
+                return StatusCode(403);
+            }
+
+            if (invoice.Status != SalesInvoiceStatus.Issued)
+            {
+                return Conflict(new
+                {
+                    message = "Only issued invoices can be emailed."
+                });
+            }
+
+            var summary = await paymentService.GetSummaryAsync(id, cancellationToken);
+            var payment = summary?.Payments.FirstOrDefault(item => item.Id == paymentId);
+            if (payment == null)
+            {
+                return NotFound(new
+                {
+                    message = "Payment not found on this invoice."
+                });
+            }
+
+            if (payment.Status != "Recorded")
+            {
+                return Conflict(new
+                {
+                    message = "Only recorded payments can be emailed."
+                });
+            }
+
+            if (payment.EmailSentAtUtc.HasValue)
+            {
+                return Conflict(new
+                {
+                    message = "This payment receipt was already emailed to the client."
+                });
+            }
+
+            var client = await clientApiService.GetByIdAsync(invoice.ClientId, cancellationToken);
+            if (string.IsNullOrWhiteSpace(client?.Email))
+            {
+                return Conflict(new
+                {
+                    message = "Add an email address to this client before sending the payment invoice."
+                });
+            }
+
+            var paidToDate = summary!.Payments
+                .Where(item =>
+                    item.Status == "Recorded" &&
+                    (item.PaymentDate < payment.PaymentDate ||
+                     (item.PaymentDate == payment.PaymentDate && item.Id <= payment.Id)))
+                .Sum(item => item.Amount);
+            var paymentTotals = new InvoicePdfPaymentSummary
+            {
+                PaymentAmount = payment.Amount,
+                PaidAmount = paidToDate,
+                BalanceDue = Math.Max(0m, summary.AdjustedInvoiceTotal - paidToDate)
+            };
+
+            try
+            {
+                await emailService.SendAsync(
+                    invoice,
+                    client.Email,
+                    scope.ActorId,
+                    cancellationToken,
+                    paymentTotals,
+                    payment.PaymentNumber,
+                    paymentReceipt: payment);
+
+                var sentAtUtc = DateTime.UtcNow;
+                var saved = await paymentContext.SalesInvoicePayments
+                    .Where(row =>
+                        row.Id == paymentId &&
+                        row.Status == "Recorded" &&
+                        row.EmailSentAtUtc == null)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(row => row.EmailSentAtUtc, sentAtUtc),
+                        cancellationToken);
+
+                if (saved != 1)
+                {
+                    return Conflict(new
+                    {
+                        message = "The email was accepted, but its sent status could not be saved. Check delivery before retrying."
+                    });
+                }
+
+                return Ok(new
+                {
+                    message = "Payment receipt email sent.",
+                    emailSentAtUtc = sentAtUtc
+                });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return StatusCode(503, new { message = exception.Message });
+            }
+            catch (FormatException)
+            {
+                return Conflict(new { message = "The client's saved email address is invalid." });
+            }
+            catch (MailKit.Security.AuthenticationException)
+            {
+                return StatusCode(502, new { message = "Invoice email authentication failed. Check the SMTP credentials." });
+            }
+            catch (MailKit.CommandException)
+            {
+                return StatusCode(502, new { message = "The email provider did not accept this message. Check delivery before retrying." });
+            }
+            catch (MailKit.ProtocolException)
+            {
+                return StatusCode(502, new { message = "The email provider connection failed. Check delivery before retrying." });
+            }
+            catch (System.Net.Sockets.SocketException)
+            {
+                return StatusCode(502, new { message = "The email provider could not be reached." });
+            }
+            catch (IOException)
+            {
+                return StatusCode(502, new { message = "The payment invoice email could not be prepared or delivered." });
+            }
+        }
+
+        [HttpPost("estimates/{id:int}/email")]
+        public async Task<IActionResult> EmailEstimate(
+            int id,
+            [FromServices] FinanceCompanyAccess access,
+            [FromServices] IEstimateApiService estimateApiService,
+            [FromServices] IClientApiService clientApiService,
+            [FromServices] IBranchService branchService,
+            [FromServices] InvoiceEmailService emailService,
+            CancellationToken cancellationToken)
+        {
+            var scope = await access.GetAsync(Request, "/sales/estimates", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            try
+            {
+                var estimate = await estimateApiService.GetByIdAsync(
+                    id,
+                    cancellationToken);
+                if (estimate == null || !scope.Allows(estimate.Branch))
+                {
+                    return NotFound();
+                }
+
+                if (!scope.AllowsAction(estimate.Branch, scope.ExportableBranches))
+                {
+                    return StatusCode(403);
+                }
+
+                if ((estimate.Status != 1 && estimate.Status != 2) ||
+                    string.IsNullOrWhiteSpace(estimate.EstimateNumber))
+                {
+                    return Conflict(new
+                    {
+                        message = "Only numbered estimates that are Sent or Accepted can be emailed."
+                    });
+                }
+
+                var client = await clientApiService.GetByIdAsync(
+                    estimate.ClientId,
+                    cancellationToken);
+                if (string.IsNullOrWhiteSpace(client?.Email))
+                {
+                    return Conflict(new
+                    {
+                        message = "Add an email address to this client before sending the estimate."
+                    });
+                }
+
+                var branch = await branchService.GetByNameAsync(
+                    estimate.Branch,
+                    cancellationToken);
+                var profile = branch == null
+                    ? null
+                    : await branchService.GetInvoiceProfileAsync(
+                        branch.Id,
+                        cancellationToken);
+                if (profile == null || string.IsNullOrWhiteSpace(profile.CompanyName))
+                {
+                    return Conflict(new
+                    {
+                        message = "Add company document details to this branch before emailing the estimate."
+                    });
+                }
+
+                var document = new SalesInvoiceResponseDto
+                {
+                    Id = estimate.Id,
+                    ClientId = estimate.ClientId,
+                    InvoiceNumber = estimate.EstimateNumber,
+                    ClientName = estimate.ClientName,
+                    CompanyName = estimate.CompanyName,
+                    BillingAddress = estimate.BillingAddress,
+                    InvoiceDate = estimate.EstimateDate,
+                    DueDate = estimate.ValidUntil,
+                    ServicePeriodStart = estimate.ServicePeriodStart,
+                    ServicePeriodEnd = estimate.ServicePeriodEnd,
+                    Currency = estimate.Currency,
+                    Branch = estimate.Branch,
+                    SubTotal = estimate.SubTotal,
+                    DiscountTotal = estimate.DiscountTotal,
+                    TaxTotal = estimate.TaxTotal,
+                    GrandTotal = estimate.GrandTotal,
+                    Status = SalesInvoiceStatus.Issued,
+                    Notes = estimate.Notes,
+                    AdditionalTerms = estimate.AdditionalTerms,
+                    Issuer = profile,
+                    Items = estimate.Items
+                };
+                await emailService.SendAsync(
+                    document,
+                    client.Email,
+                    scope.ActorId,
+                    cancellationToken,
+                    isEstimate: true);
+
+                return Ok(new
+                {
+                    message = "Estimate email sent."
+                });
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(502, new
+                {
+                    message = "Estimate or client details could not be loaded. Please retry."
+                });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return StatusCode(503, new { message = exception.Message });
+            }
+            catch (FormatException)
+            {
+                return Conflict(new { message = "The client's saved email address is invalid." });
+            }
+            catch (MailKit.Security.AuthenticationException)
+            {
+                return StatusCode(502, new { message = "Estimate email authentication failed. Check the SMTP credentials." });
+            }
+            catch (MailKit.CommandException)
+            {
+                return StatusCode(502, new { message = "The email provider did not accept the estimate. Check delivery before retrying." });
+            }
+            catch (MailKit.ProtocolException)
+            {
+                return StatusCode(502, new { message = "The email provider connection failed. Check delivery before retrying." });
+            }
+            catch (System.Net.Sockets.SocketException)
+            {
+                return StatusCode(502, new { message = "The email provider could not be reached." });
+            }
+            catch (IOException)
+            {
+                return StatusCode(502, new { message = "The estimate PDF could not be prepared or delivered." });
+            }
+        }
+
+        [HttpGet("{id:int}/email-pdf")]
+        public async Task<IActionResult> PreviewEmailPdf(
+            int id,
+            [FromServices] FinanceCompanyAccess access,
+            [FromServices] IWebHostEnvironment environment,
+            CancellationToken cancellationToken)
+        {
+            var scope = await access.GetAsync(Request, "/sales/invoices", cancellationToken);
+            Response.Headers.CacheControl = "no-store";
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            var invoice = await _invoiceService.GetByIdAsync(id, cancellationToken);
+            if (invoice == null || !scope.Allows(invoice.Branch))
+            {
+                return NotFound();
+            }
+
+            if (!scope.AllowsAction(invoice.Branch, scope.ExportableBranches))
+            {
+                return StatusCode(403);
+            }
+
+            if (invoice.Status != SalesInvoiceStatus.Issued)
+            {
+                return Conflict(new
+                {
+                    message = "Only issued invoices have an email PDF preview."
+                });
+            }
+
+            var pdf = new InvoicePdfRenderer(environment).Render(invoice);
+            var safeNumber = invoice.InvoiceNumber!
+                .Replace('/', '-')
+                .Replace('\\', '-');
+            return File(pdf, "application/pdf", $"Invoice-{safeNumber}.pdf");
+        }
+
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(
             int id,

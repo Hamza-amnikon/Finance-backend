@@ -96,6 +96,119 @@ namespace BillService.API.Controllers
             }, cancellationToken);
         }
 
+        [HttpGet("document-profile")]
+        [FinanceBranchRead("/purchases/bills")]
+        public async Task<IActionResult> DocumentProfile(
+            [FromQuery] string branch,
+            CancellationToken cancellationToken)
+        {
+            var scope = await _access.GetAsync(Request, "/purchases/bills", cancellationToken);
+            Response.Headers.CacheControl = "no-store";
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
+            {
+                return StatusCode(403);
+            }
+
+            var profile = await _context.Branches.AsNoTracking()
+                .Where(row => row.Name == branch && row.IsActive)
+                .Select(row => new
+                {
+                    CompanyName = row.CompanyName == "" ? row.Name : row.CompanyName,
+                    row.Address,
+                    row.CompanyRegistrationNumber,
+                    row.TaxRegistrationNumber,
+                    row.Phone,
+                    row.Email,
+                    row.CountryCode
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+            return profile == null ? NotFound() : Ok(profile);
+        }
+
+        [HttpPost("{id:int}/email")]
+        public async Task<IActionResult> Email(
+            [Range(1, int.MaxValue)] int id,
+            [FromServices] BillEmailService emailService,
+            CancellationToken cancellationToken)
+        {
+            var scope = await _access.GetAsync(Request, "/purchases/bills", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            var bill = await _service.GetByIdAsync(id, cancellationToken);
+            if (bill == null || !scope.Allows(bill.Branch))
+            {
+                return NotFound(new { message = "Bill not found." });
+            }
+
+            if (!scope.AllowsAction(bill.Branch, scope.ExportableBranches))
+            {
+                return StatusCode(403);
+            }
+
+            if (bill.Status != BillStatus.Issued || string.IsNullOrWhiteSpace(bill.BillNumber))
+            {
+                return Conflict(new { message = "Only an issued bill can be emailed." });
+            }
+
+            var vendor = await _context.Vendors.AsNoTracking()
+                .Where(row => row.Id == bill.VendorId && row.Branch == bill.Branch)
+                .Select(row => new { row.Email })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(vendor?.Email))
+            {
+                return UnprocessableEntity(new
+                {
+                    message = "This vendor has no saved email address. Add one to the vendor record first."
+                });
+            }
+
+            var branch = await _context.Branches.AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Name == bill.Branch && row.IsActive, cancellationToken);
+            if (branch == null)
+            {
+                return Conflict(new { message = "The bill branch is unavailable." });
+            }
+
+            try
+            {
+                await emailService.SendAsync(
+                    bill, branch, vendor.Email, scope.ActorId, cancellationToken);
+                return Ok(new { message = "Bill emailed to the vendor's saved email address." });
+            }
+            catch (FormatException)
+            {
+                return UnprocessableEntity(new { message = "The vendor's saved email address is invalid." });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return Conflict(new { message = exception.Message });
+            }
+            catch (MailKit.Security.AuthenticationException)
+            {
+                return Problem(statusCode: 503, title: "Bill email authentication failed.");
+            }
+            catch (MailKit.CommandException)
+            {
+                return Problem(statusCode: 503, title: "The mail server rejected the bill email.");
+            }
+            catch (MailKit.ProtocolException)
+            {
+                return Problem(statusCode: 503, title: "The mail server could not complete the request.");
+            }
+            catch (Exception exception) when (RequestCancellation.IsCancellation(exception, cancellationToken))
+            {
+                return StatusCode(499);
+            }
+        }
+
         [HttpGet("from-purchase-order/{purchaseOrderId:int:min(1)}")]
         [FinanceBranchRead("/purchases/bills")]
         public Task<IActionResult> GetByPurchaseOrder(

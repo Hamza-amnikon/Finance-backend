@@ -311,6 +311,7 @@ namespace SalesInvoiceService.API.Services
             {
                 Status = payment.Status,
                 VoidedDate = payment.VoidedDate,
+                EmailSentAtUtc = payment.EmailSentAtUtc,
                 VoidReason = payment.VoidReason,
                 Id = payment.Id,
                 SalesInvoiceId = payment.SalesInvoiceId,

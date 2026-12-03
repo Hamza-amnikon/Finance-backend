@@ -66,6 +66,7 @@ namespace SalesInvoiceService.API.Controllers
             StatusCodes.Status200OK)]
         public Task<IActionResult> GetById(
             int id,
+            [FromServices] ISalesInvoiceService invoiceService,
             CancellationToken cancellationToken)
         {
             return HandleAsync(async () =>
@@ -88,12 +89,108 @@ namespace SalesInvoiceService.API.Controllers
                     });
                 }
 
+                var invoice = await invoiceService.GetByIdAsync(
+                    creditNote.SalesInvoiceId,
+                    cancellationToken);
+                creditNote.Issuer = invoice?.Issuer;
+
                 return Ok(creditNote);
             }, cancellationToken);
         }
 
         private Task<FinanceCompanyScope> GetReadScopeAsync(CancellationToken cancellationToken) =>
             FinanceCompanyAccess.GetMySqlReadScopeAsync(HttpContext, "/sales/credit-notes", cancellationToken);
+
+        [HttpPost("{id:int}/email")]
+        public async Task<IActionResult> Email(
+            int id,
+            [FromServices] ISalesInvoiceService invoiceService,
+            [FromServices] IClientApiService clientApiService,
+            [FromServices] InvoiceEmailService emailService,
+            CancellationToken cancellationToken)
+        {
+            var scope = await GetReadScopeAsync(cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            var creditNote = await _service.GetByIdAsync(id, cancellationToken);
+            if (creditNote == null || !scope.Allows(creditNote.Branch))
+            {
+                return NotFound(new { message = "Credit note not found." });
+            }
+
+            if (!scope.AllowsAction(creditNote.Branch, scope.ExportableBranches))
+            {
+                return StatusCode(403, new { message = "Export access is required to email this credit note." });
+            }
+
+            if (creditNote.Status != SalesCreditNoteStatus.Issued ||
+                string.IsNullOrWhiteSpace(creditNote.CreditNoteNumber))
+            {
+                return Conflict(new { message = "Issue the credit note before emailing it." });
+            }
+
+            try
+            {
+                var invoice = await invoiceService.GetByIdAsync(
+                    creditNote.SalesInvoiceId,
+                    cancellationToken);
+                creditNote.Issuer = invoice?.Issuer;
+                if (creditNote.Issuer == null)
+                {
+                    return Conflict(new { message = "The linked invoice company details are unavailable." });
+                }
+
+                var client = await clientApiService.GetByIdAsync(
+                    creditNote.ClientId,
+                    cancellationToken);
+                if (string.IsNullOrWhiteSpace(client?.Email))
+                {
+                    return Conflict(new { message = "Add an email address to this client before sending the credit note." });
+                }
+
+                await emailService.SendCreditNoteAsync(
+                    creditNote,
+                    client.Email,
+                    scope.ActorId,
+                    cancellationToken);
+                return Ok(new { message = "Credit note email sent." });
+            }
+            catch (HttpRequestException)
+            {
+                return StatusCode(502, new { message = "Client details could not be loaded. Please retry." });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return StatusCode(503, new { message = exception.Message });
+            }
+            catch (FormatException)
+            {
+                return Conflict(new { message = "The client's saved email address is invalid." });
+            }
+            catch (MailKit.Security.AuthenticationException)
+            {
+                return StatusCode(502, new { message = "Credit note email authentication failed. Check the SMTP credentials." });
+            }
+            catch (MailKit.CommandException)
+            {
+                return StatusCode(502, new { message = "The email provider did not accept the credit note. Check delivery before retrying." });
+            }
+            catch (MailKit.ProtocolException)
+            {
+                return StatusCode(502, new { message = "The email provider connection failed. Check delivery before retrying." });
+            }
+            catch (System.Net.Sockets.SocketException)
+            {
+                return StatusCode(502, new { message = "The email provider could not be reached." });
+            }
+            catch (IOException)
+            {
+                return StatusCode(502, new { message = "The credit note PDF could not be prepared or delivered." });
+            }
+        }
 
         [HttpPost("preview")]
         [ProducesResponseType(
@@ -162,6 +259,27 @@ namespace SalesInvoiceService.API.Controllers
                 }
 
                 return Ok(creditNote);
+            }, cancellationToken);
+        }
+
+        [HttpPut("{id:int}")]
+        [ProducesResponseType(
+            typeof(SalesCreditNoteResponseDto),
+            StatusCodes.Status200OK)]
+        public Task<IActionResult> Update(
+            int id,
+            [FromBody] UpdateSalesCreditNoteDto dto,
+            CancellationToken cancellationToken)
+        {
+            return HandleAsync(async () =>
+            {
+                var creditNote = await _service.UpdateAsync(
+                    id,
+                    dto,
+                    cancellationToken);
+                return creditNote == null
+                    ? NotFound(new { message = "Credit note not found." })
+                    : Ok(creditNote);
             }, cancellationToken);
         }
 

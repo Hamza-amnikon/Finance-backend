@@ -46,6 +46,8 @@ namespace SalesInvoiceService.API.DTOs
 
         public DateTime? IssuedDate { get; set; }
 
+        public BranchInvoiceProfileFieldsDto? Issuer { get; set; }
+
         public byte[] RowVersion { get; set; } = [];
 
         public List<SalesCreditNoteItemResponseDto> Items { get; set; }

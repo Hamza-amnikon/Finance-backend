@@ -42,6 +42,7 @@ builder.Services.AddScoped<
     PurchaseOrderService.API.Services.PurchaseOrderService>();
 
 builder.Services.AddScoped<PurchaseOrderTaxSettingsService>();
+builder.Services.AddScoped<PurchaseOrderEmailService>();
 
 var app = builder.Build();
 

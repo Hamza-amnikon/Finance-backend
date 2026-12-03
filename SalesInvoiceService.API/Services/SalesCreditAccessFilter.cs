@@ -25,8 +25,13 @@ namespace SalesInvoiceService.API.Services
             var write = http.Request.Method != "GET";
             var actionBranches = action switch
             {
-                "Preview" or "Create" => scope.CreatableBranches,
+                "Preview" => scope.CreatableBranches
+                    .Concat(scope.EditableBranches)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray(),
+                "Create" => scope.CreatableBranches,
                 "Issue" => scope.IssuableBranches,
+                "Email" => scope.ExportableBranches,
                 _ => scope.EditableBranches
             };
             var branches = new List<string>();

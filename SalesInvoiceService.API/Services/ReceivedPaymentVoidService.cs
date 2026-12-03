@@ -52,6 +52,12 @@ namespace SalesInvoiceService.API.Services
                 return payment;
             }
 
+            if (payment.EmailSentAtUtc.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "This payment was emailed to the client and cannot be voided here. Use a reviewed correction instead.");
+            }
+
             var invoice = await _context.SalesInvoices
                 .FromSqlInterpolated($"""
                     SELECT * FROM sales.SalesInvoices WITH (UPDLOCK,HOLDLOCK)

@@ -101,6 +101,25 @@ namespace SalesInvoiceService.API.Services
             return ToResponse(created);
         }
 
+        public async Task<SalesCreditNoteResponseDto?> UpdateAsync(
+            int id,
+            UpdateSalesCreditNoteDto dto,
+            CancellationToken cancellationToken)
+        {
+            ValidateCreateRequest(dto);
+            if (dto.RowVersion.Length != 8)
+            {
+                throw new ArgumentException("Reload the credit note before editing it.");
+            }
+
+            var updated = await _repository.UpdateDraftAsync(
+                id,
+                dto.RowVersion,
+                CreateModel(dto),
+                cancellationToken);
+            return updated == null ? null : ToResponse(updated);
+        }
+
         public async Task<SalesCreditNoteResponseDto?> GetByIdAsync(
             int id,
             CancellationToken cancellationToken)
