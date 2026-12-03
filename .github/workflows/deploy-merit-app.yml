@@ -78,6 +78,13 @@ jobs:
           VendorCreditService vendor-credit-service merit-finance-read@vendor-credit
           VendorService vendor-service merit-finance-read@vendor
           SERVICES
+          if ! grep -Eq 'path_regexp \^/api/bills.*document-profile' "$host/Caddyfile"; then
+            sed -i '/path_regexp \^\/api\/bills(/ s/|tax-settings|from-purchase-order/|tax-settings|document-profile|from-purchase-order/' "$host/Caddyfile"
+          fi
+          grep -Eq 'path_regexp \^/api/bills.*document-profile' "$host/Caddyfile" || {
+            echo 'Bill document-profile proxy route could not be installed.' >&2
+            exit 1
+          }
           "$host/runtime/usr/bin/caddy" validate --config "$host/Caddyfile" --adapter caddyfile
           systemctl --user restart merit-frontend
           for attempt in {1..15}; do
