@@ -13,6 +13,11 @@ namespace SalesInvoiceService.API.Services
             CreateSalesCreditNoteDto dto,
             CancellationToken cancellationToken);
 
+        Task<SalesCreditNoteResponseDto?> UpdateAsync(
+            int id,
+            UpdateSalesCreditNoteDto dto,
+            CancellationToken cancellationToken);
+
         Task<SalesCreditNoteResponseDto?> GetByIdAsync(
             int id,
             CancellationToken cancellationToken);

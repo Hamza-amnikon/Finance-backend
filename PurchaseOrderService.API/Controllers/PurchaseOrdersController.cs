@@ -227,6 +227,90 @@ namespace PurchaseOrderService.API.Controllers
             }, cancellationToken);
         }
 
+        [HttpPost("{id:int}/email")]
+        public async Task<IActionResult> Email(
+            [Range(1, int.MaxValue)] int id,
+            [FromServices] PurchaseOrderEmailService emailService,
+            CancellationToken cancellationToken)
+        {
+            var scope = await _access.GetAsync(Request, "/purchases/orders", cancellationToken);
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            var order = await _service.GetByIdAsync(id, cancellationToken);
+            if (order == null || !scope.Allows(order.Branch))
+            {
+                return NotFound(new { message = "Purchase order not found." });
+            }
+
+            if (!scope.AllowsAction(order.Branch, scope.ExportableBranches))
+            {
+                return StatusCode(403);
+            }
+
+            if (order.Status != PurchaseOrderStatus.Issued ||
+                string.IsNullOrWhiteSpace(order.PurchaseOrderNumber))
+            {
+                return Conflict(new { message = "Only an issued purchase order can be emailed." });
+            }
+
+            var vendor = await _context.Vendors.AsNoTracking()
+                .Where(row => row.Id == order.VendorId && row.Branch == order.Branch)
+                .Select(row => new { row.Email })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(vendor?.Email))
+            {
+                return UnprocessableEntity(new
+                {
+                    message = "This vendor has no saved email address. Add one to the vendor record first."
+                });
+            }
+
+            var branch = await _context.Branches.AsNoTracking()
+                .FirstOrDefaultAsync(row => row.Name == order.Branch && row.IsActive, cancellationToken);
+            if (branch == null)
+            {
+                return Conflict(new { message = "The purchase order branch is unavailable." });
+            }
+
+            try
+            {
+                await emailService.SendAsync(
+                    order,
+                    branch,
+                    vendor.Email,
+                    scope.ActorId,
+                    cancellationToken);
+                return Ok(new { message = "Purchase order emailed to the vendor's saved email address." });
+            }
+            catch (FormatException)
+            {
+                return UnprocessableEntity(new { message = "The vendor's saved email address is invalid." });
+            }
+            catch (InvalidOperationException exception)
+            {
+                return Conflict(new { message = exception.Message });
+            }
+            catch (MailKit.Security.AuthenticationException)
+            {
+                return Problem(statusCode: 503, title: "Purchase order email authentication failed.");
+            }
+            catch (MailKit.CommandException)
+            {
+                return Problem(statusCode: 503, title: "The mail server rejected the purchase order email.");
+            }
+            catch (MailKit.ProtocolException)
+            {
+                return Problem(statusCode: 503, title: "The mail server could not complete the request.");
+            }
+            catch (Exception exception) when (RequestCancellation.IsCancellation(exception, cancellationToken))
+            {
+                return StatusCode(499);
+            }
+        }
+
         [HttpPost("{id:int}/cancel")]
         public Task<IActionResult> Cancel(
             [Range(1, int.MaxValue)] int id,

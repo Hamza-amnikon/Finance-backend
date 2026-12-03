@@ -331,6 +331,116 @@ namespace SalesInvoiceService.API.Repositories
             }
         }
 
+        public async Task<SalesCreditNote?> UpdateDraftAsync(
+            int id,
+            byte[] rowVersion,
+            SalesCreditNote incoming,
+            CancellationToken cancellationToken)
+        {
+            if (id <= 0 || rowVersion.Length != 8)
+            {
+                throw new ArgumentException("Reload the credit note before editing it.");
+            }
+
+            var invoiceId = await _context.SalesCreditNotes
+                .AsNoTracking()
+                .Where(credit => credit.Id == id)
+                .Select(credit => (int?)credit.SalesInvoiceId)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (!invoiceId.HasValue)
+            {
+                return null;
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(
+                IsolationLevel.ReadCommitted,
+                cancellationToken);
+            var invoice = await _context.SalesInvoices.LockForUpdate(
+                    _context,
+                    "Id",
+                    invoiceId.Value)
+                .Include(record => record.Items)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (invoice == null)
+            {
+                throw new InvalidOperationException("The linked invoice could not be found.");
+            }
+
+            var creditNote = await _context.SalesCreditNotes.LockForUpdate(
+                    _context,
+                    "Id",
+                    id)
+                .Include(credit => credit.Items)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (creditNote == null)
+            {
+                return null;
+            }
+
+            if (creditNote.Status != SalesCreditNoteStatus.Draft)
+            {
+                throw new InvalidOperationException("Only draft credit notes can be edited.");
+            }
+            if (!creditNote.RowVersion.SequenceEqual(rowVersion))
+            {
+                throw new DbUpdateConcurrencyException("The credit note changed. Reload it before editing.");
+            }
+            if (creditNote.SalesInvoiceId != incoming.SalesInvoiceId ||
+                creditNote.RequestId != incoming.RequestId)
+            {
+                throw new ArgumentException("The linked invoice cannot be changed while editing a draft.");
+            }
+            if (invoice.Status != SalesInvoiceStatus.Issued ||
+                incoming.CreditNoteDate < invoice.InvoiceDate)
+            {
+                throw new ArgumentException("The linked invoice must be issued and the credit date must be on or after its date.");
+            }
+
+            var currency = await _context.CurrencyMasters.AsNoTracking()
+                .SingleOrDefaultAsync(
+                    record => record.CurrencyCode == invoice.Currency,
+                    cancellationToken);
+            if (currency == null)
+            {
+                throw new InvalidOperationException("The linked invoice currency is not configured.");
+            }
+
+            incoming.SalesInvoice = invoice;
+            var issuedItems = await GetIssuedCreditItemsAsync(invoice.Id, cancellationToken);
+            _calculator.Calculate(
+                incoming,
+                invoice,
+                issuedItems,
+                currency.DecimalPlaces);
+
+            var previousItems = creditNote.Items.ToList();
+            _context.SalesCreditNoteItems.RemoveRange(previousItems);
+            creditNote.Items.Clear();
+            creditNote.CreditNoteDate = incoming.CreditNoteDate;
+            creditNote.Reason = incoming.Reason;
+            creditNote.Notes = incoming.Notes;
+            creditNote.Currency = incoming.Currency;
+            creditNote.SubTotal = incoming.SubTotal;
+            creditNote.DiscountTotal = incoming.DiscountTotal;
+            creditNote.TaxTotal = incoming.TaxTotal;
+            creditNote.GrandTotal = incoming.GrandTotal;
+            creditNote.SalesInvoice = invoice;
+            foreach (var item in incoming.Items)
+            {
+                item.SalesCreditNoteId = id;
+                item.SalesCreditNote = creditNote;
+                creditNote.Items.Add(item);
+            }
+            _context.SalesCreditNoteItems.AddRange(incoming.Items);
+            _context.Entry(creditNote)
+                .Property(record => record.CreditNoteDate)
+                .IsModified = true;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return creditNote;
+        }
+
         public async Task<SalesCreditNote?> IssueAsync(
             int id,
             byte[] rowVersion,

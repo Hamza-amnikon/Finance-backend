@@ -8,6 +8,8 @@ namespace SalesInvoiceService.API.DTOs
         public string ClientName { get; set; } = string.Empty;
         public string CompanyName { get; set; } = string.Empty;
         public string BillingAddress { get; set; } = string.Empty;
+        public DateOnly EstimateDate { get; set; }
+        public DateOnly ValidUntil { get; set; }
         public DateOnly? ServicePeriodStart { get; set; }
         public DateOnly? ServicePeriodEnd { get; set; }
         public string Currency { get; set; } = string.Empty;

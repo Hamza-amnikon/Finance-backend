@@ -26,6 +26,8 @@ namespace SalesInvoiceService.API.Models
 
         public DateTime? VoidedDate { get; set; }
 
+        public DateTime? EmailSentAtUtc { get; set; }
+
         [MaxLength(1000)]
         public string VoidReason { get; set; } = string.Empty;
 
