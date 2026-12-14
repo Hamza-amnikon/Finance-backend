@@ -12,15 +12,18 @@ namespace RoleService.API.Authentication
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly EntraSettings _settings;
+        private readonly ILogger<EntraUserValidator>? _logger;
 
         public EntraUserValidator(
             IUserRepository userRepository,
             IRoleRepository roleRepository,
-            IOptions<EntraSettings> settings)
+            IOptions<EntraSettings> settings,
+            ILogger<EntraUserValidator>? logger = null)
         {
             _userRepository = userRepository;
             _roleRepository = roleRepository;
             _settings = settings.Value;
+            _logger = logger;
         }
 
         public async Task<ClaimsPrincipal?> ValidateAsync(
@@ -103,6 +106,7 @@ namespace RoleService.API.Authentication
                 !Guid.TryParse(principal.FindFirstValue("oid"), out var objectId) ||
                 objectId == Guid.Empty)
             {
+                _logger?.LogWarning("MERIT sign-in rejected: tenant or Microsoft object identity is missing or the tenant does not match configuration.");
                 return null;
             }
 
@@ -113,6 +117,7 @@ namespace RoleService.API.Authentication
 
             if (user == null || !user.IsActive)
             {
+                _logger?.LogWarning("MERIT sign-in rejected: no active user matches tenant {TenantId} and Microsoft object {ObjectId}.", tenantId, objectId);
                 return null;
             }
 
@@ -122,6 +127,7 @@ namespace RoleService.API.Authentication
 
             if (role == null || role.Status != RoleStatus.Active)
             {
+                _logger?.LogWarning("MERIT sign-in rejected: role {RoleId} is missing or inactive.", user.RoleId);
                 return null;
             }
 

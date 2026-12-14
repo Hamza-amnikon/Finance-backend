@@ -64,7 +64,8 @@ namespace AuthService.API
                 {
                     case "SqlServer":
                         options.UseSqlServer(connectionString ?? throw new InvalidOperationException(
-                            "Configure ConnectionStrings:DefaultConnection for SQL Server."));
+                            "Configure ConnectionStrings:DefaultConnection for SQL Server."),
+                            sql => sql.EnableRetryOnFailure(3, TimeSpan.FromSeconds(5), null));
                         break;
                     case "MySql":
                         options.UseMySQL(connectionString ?? throw new InvalidOperationException(

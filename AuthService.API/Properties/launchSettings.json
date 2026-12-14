@@ -7,7 +7,9 @@
       "launchBrowser": false,
       "applicationUrl": "https://localhost:7200",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Jwt__Issuer": "MERIT",
+        "Jwt__Audience": "MERIT"
       }
     }
   }
