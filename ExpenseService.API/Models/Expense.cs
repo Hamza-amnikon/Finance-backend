@@ -51,6 +51,9 @@ namespace ExpenseService.API.Models
         [MaxLength(160)]
         public string Reference { get; set; } = "";
 
+        [MaxLength(50)]
+        public string PaymentMode { get; set; } = "";
+
         [MaxLength(500)]
         public string VoidReason { get; set; } = "";
 

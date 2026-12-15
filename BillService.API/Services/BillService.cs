@@ -53,7 +53,31 @@ namespace BillService.API.Services
         )
         {
             var bill = await _repository.GetByIdAsync(id, cancellationToken);
-            return bill == null ? null : ToResponse(bill);
+            if (bill == null)
+            {
+                return null;
+            }
+
+            var response = ToResponse(bill);
+            var vendor = await _context.Vendors
+                .AsNoTracking()
+                .Where(row => row.Id == bill.VendorId && row.Branch == bill.Branch)
+                .Select(row => new
+                {
+                    row.ContactPerson,
+                    row.Phone,
+                    row.Email
+                })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (vendor != null)
+            {
+                response.VendorContactPerson = Clean(vendor.ContactPerson);
+                response.VendorPhone = Clean(vendor.Phone);
+                response.VendorEmail = Clean(vendor.Email);
+            }
+
+            return response;
         }
 
         public async Task<BillResponseDto> PreviewAsync(

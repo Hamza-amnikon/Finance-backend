@@ -201,6 +201,7 @@ try
         approvedDate = "2026-10-21",
         paidDate = "2026-10-22",
         paymentReference = "TEST-PAY",
+        paymentMode = "NEFT/RTGS/IMPS",
         expenseAccountId = expense.Id,
         payableAccountId = payable.Id,
         paymentAccountId = cash.Id

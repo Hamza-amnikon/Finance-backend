@@ -59,7 +59,7 @@ namespace AccountingService.API.Services
                     FROM sales.SalesCreditNotes c INNER JOIN sales.SalesInvoices i ON i.Id=c.SalesInvoiceId
                     WHERE c.Status=N'Issued' AND c.CreditNoteDate<=@asOf AND EXISTS(SELECT 1 FROM amnikon.Branches b WHERE b.Name=i.Branch AND b.AccountingCompanyId=@company)
                     UNION ALL
-                    SELECT p.Id,N'Customer payment',CONCAT(N'Payment ',p.Id),p.Currency,p.Amount,N'PaymentReceived',CONVERT(nvarchar(100),p.Id)
+                    SELECT p.Id,N'Customer payment',COALESCE(p.PaymentNumber,CONCAT(N'Payment ',p.Id)),p.Currency,p.Amount,N'PaymentReceived',CONVERT(nvarchar(100),p.Id)
                     FROM sales.SalesInvoicePayments p INNER JOIN sales.SalesInvoices i ON i.Id=p.SalesInvoiceId
                     WHERE p.Status=N'Recorded' AND p.PaymentDate<=@asOf AND EXISTS(SELECT 1 FROM amnikon.Branches b WHERE b.Name=i.Branch AND b.AccountingCompanyId=@company)
                     UNION ALL

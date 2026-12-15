@@ -11,6 +11,9 @@ namespace ClientService.API.DTOs
         [MaxLength(200)]
         public string CompanyName { get; set; } = string.Empty;
 
+        [MaxLength(200)]
+        public string ContactPerson { get; set; } = string.Empty;
+
         [EmailAddress]
         [MaxLength(254)]
         public string? Email { get; set; }

@@ -92,6 +92,9 @@ namespace BillService.API.Controllers
                     });
                 }
 
+                bill.DocumentProfile = await GetDocumentProfileAsync(
+                    bill.Branch,
+                    cancellationToken);
                 return Ok(bill);
             }, cancellationToken);
         }
@@ -114,20 +117,66 @@ namespace BillService.API.Controllers
                 return StatusCode(403);
             }
 
-            var profile = await _context.Branches.AsNoTracking()
+            var profile = await GetDocumentProfileAsync(branch, cancellationToken);
+            return profile == null ? NotFound() : Ok(profile);
+        }
+
+        private Task<BillDocumentProfileDto?> GetDocumentProfileAsync(
+            string branch,
+            CancellationToken cancellationToken)
+        {
+            return _context.Branches.AsNoTracking()
                 .Where(row => row.Name == branch && row.IsActive)
-                .Select(row => new
+                .Select(row => new BillDocumentProfileDto
                 {
                     CompanyName = row.CompanyName == "" ? row.Name : row.CompanyName,
-                    row.Address,
-                    row.CompanyRegistrationNumber,
-                    row.TaxRegistrationNumber,
-                    row.Phone,
-                    row.Email,
-                    row.CountryCode
+                    Address = row.Address,
+                    CompanyRegistrationNumber = row.CompanyRegistrationNumber,
+                    TaxRegistrationNumber = row.TaxRegistrationNumber,
+                    Phone = row.Phone,
+                    Email = row.Email,
+                    CountryCode = row.CountryCode
                 })
                 .FirstOrDefaultAsync(cancellationToken);
-            return profile == null ? NotFound() : Ok(profile);
+        }
+
+        [HttpGet("account-choices")]
+        public async Task<IActionResult> AccountChoices(
+            [FromQuery] string branch,
+            CancellationToken cancellationToken)
+        {
+            var scope = await _access.GetAsync(Request, "/purchases/bills", cancellationToken);
+            Response.Headers.CacheControl = "no-store";
+            if (scope.Status != 200)
+            {
+                return StatusCode(scope.Status);
+            }
+
+            if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
+            {
+                return StatusCode(403);
+            }
+
+            var accountingCompanyId = await _context.Branches.AsNoTracking()
+                .Where(row => row.Name == branch && row.IsActive)
+                .Select(row => row.AccountingCompanyId)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (!accountingCompanyId.HasValue)
+            {
+                return Conflict(new { message = "Link this branch to an accounting company." });
+            }
+
+            var accounts = await _context.Database.SqlQuery<BillAccountChoice>($"""
+                SELECT [Id], [Code], [Name]
+                FROM [accounting].[Accounts]
+                WHERE [CompanyId] = {accountingCompanyId.Value}
+                    AND [Type] IN (N'Expense', N'Asset')
+                    AND [IsActive] = 1
+                    AND [IsPostingAccount] = 1
+                ORDER BY [Code]
+                """).ToListAsync(cancellationToken);
+
+            return Ok(accounts);
         }
 
         [HttpPost("{id:int}/email")]

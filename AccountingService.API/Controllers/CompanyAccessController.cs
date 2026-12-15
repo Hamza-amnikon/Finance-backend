@@ -27,11 +27,21 @@ namespace AccountingService.API.Controllers
                     .Where(permission => permission.Route == route ||
                         (permission.Route != "/" && permission.Route != "" &&
                             route.StartsWith(permission.Route + "/")));
-                var longestRoute = await matching.Select(permission => (int?)permission.Route.Length)
-                    .MaxAsync(cancellationToken);
-                var codes = await matching.Where(permission => permission.Route.Length == longestRoute)
-                    .Select(permission => permission.PermissionCode)
+                var matchingPermissions = await matching
+                    .Select(permission => new
+                    {
+                        permission.PermissionCode,
+                        RouteLength = permission.Route.Length
+                    })
                     .ToListAsync(cancellationToken);
+
+                var longestRoute = matchingPermissions.Count == 0
+                    ? 0
+                    : matchingPermissions.Max(permission => permission.RouteLength);
+                var codes = matchingPermissions
+                    .Where(permission => permission.RouteLength == longestRoute)
+                    .Select(permission => permission.PermissionCode)
+                    .ToList();
 
                 var permissionCode = codes.Count == 1 ? codes[0] : string.Empty;
                 var access = await permissions.GetAsync(Request, permissionCode, cancellationToken);

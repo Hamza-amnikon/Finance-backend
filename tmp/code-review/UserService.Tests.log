@@ -1,0 +1,43 @@
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277: Found conflicts between different versions of "System.Security.Cryptography.ProtectedData" that could not be resolved. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277: There was a conflict between "System.Security.Cryptography.ProtectedData, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" and "System.Security.Cryptography.ProtectedData, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a". [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:     "System.Security.Cryptography.ProtectedData, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" was chosen because it was primary and "System.Security.Cryptography.ProtectedData, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" was not. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:     References which depend on "System.Security.Cryptography.ProtectedData, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" [C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll]. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:         C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:           Project file item includes which caused reference "C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll". [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:     References which depend on or have been unified to "System.Security.Cryptography.ProtectedData, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" []. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:         C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\RoleService.API\bin\Review\System.Configuration.ConfigurationManager.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:           Project file item includes which caused reference "C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\RoleService.API\bin\Review\System.Configuration.ConfigurationManager.dll". [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\RoleService.API\bin\Review\RoleService.API.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\UserService.Tests\UserService.Tests.csproj]
+PASS: A user can be created with an existing active role.
+PASS: The name is trimmed and the role name comes from the existing role.
+PASS: No automatic activation is added and the saved row version is returned.
+PASS: An existing Microsoft identity is rejected even when the user is inactive.
+PASS: The same object ID in a different tenant is a separate identity.
+PASS: SQL duplicate error 2601 is handled when concurrent creation bypasses the initial check.
+PASS: SQL duplicate error 2627 is handled when concurrent creation bypasses the initial check.
+PASS: A role removed during user creation returns a validation error.
+PASS: Invalid, inactive and missing roles cannot create users.
+PASS: Invalid Microsoft identity fields, names and emails never reach save.
+PASS: A valid update succeeds and trims editable fields.
+PASS: Updating a user preserves Microsoft identity and original creation date.
+PASS: A stale row version returns a concurrency conflict.
+PASS: Missing row versions and assigning inactive roles are rejected.
+PASS: An administrator can disable a user even when the existing role is inactive.
+PASS: An inactive role cannot be used to enable a user.
+PASS: Inactive users and roles remain visible for administration.
+PASS: Listing users returns their existing role names.
+PASS: A missing user can be reported as not found.
+PASS: Updating a missing user returns NotFound.
+PASS: Correcting an identity preserves the user, tenant, role, activation, profile and creation date.
+PASS: Only the corrected Microsoft identity now resolves to the existing user.
+PASS: A stale identity correction is rejected before the user is mutated.
+PASS: Another user's Microsoft identity cannot be taken over by a correction.
+PASS: Keeping the same Microsoft identity does not trigger a false duplicate conflict.
+PASS: An identity correction cannot recreate a missing user.
+PASS: Invalid identity corrections are rejected without changing the user.
+PASS: Concurrent identity changes and database duplicate constraints produce controlled conflicts.
+PASS: Concurrent identity changes and database duplicate constraints produce controlled conflicts.
+PASS: Concurrent identity changes and database duplicate constraints produce controlled conflicts.
+PASS: Cancellation is propagated.
+User service checks passed. No database connections were opened.

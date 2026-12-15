@@ -1,5 +1,85 @@
 # SparkFinance backend
 
+## Client contact person on invoices
+
+Clients have an optional `ContactPerson` (up to 200 characters), separate from
+their client and company names. The Clients form saves this value through
+ClientService.API. New direct invoices and invoices converted from estimates
+copy the current contact person into the invoice's saved customer details.
+The invoice view, print output and emailed invoice PDF show the company name
+first and the contact person immediately below it. When the contact is blank,
+the previous client-name fallback is retained. Existing invoices are not backfilled
+from the current client record.
+
+The invoice's Issued To block also displays the client's current phone and email,
+loaded from ClientService.API when invoice details are requested. These appear
+below the saved contact person and above the billing address in the view, print
+output and emailed PDF. Blank values are omitted. The lookup verifies the client
+ID and invoice branch; it does not change saved invoice data or require a new
+migration. If ClientService is unavailable, the saved invoice remains viewable.
+Restart SalesInvoiceService.API after deploying this change. Run
+`dotnet run --project TaxDocumentFlows.Tests -- --invoice-contact-checks` for
+isolated contact checks and sample PDFs without opening a database connection.
+
+For SQL Server, apply `AddClientContactPerson` with `ClientDbContext` and
+`AddInvoiceContactPerson` with `SalesInvoiceDbContext` using the deployment's
+normal EF migration process. Both migrations add a 200-character column with
+an empty default and leave existing client and invoice details unchanged.
+Restart ClientService.API and SalesInvoiceService.API after deployment.
+
+Estimates use `AddEstimateContactPerson` with `SalesEstimateDbContext`. New
+estimates save the contact separately and preserve it through invoice conversion.
+Estimates whose contact snapshot is absent or blank load the client's current
+contact when viewing their details. The estimate document shows company,
+contact (when available), and address, without using the client name as the
+contact line. Its header omits the Converted status label. Restart
+SalesEstimateService.API and SalesInvoiceService.API after this update.
+
+Estimate customer blocks also display the current client contact person, phone
+and email above the billing address. These display fields are loaded from Clients
+after verifying client ID and branch, without overwriting the estimate's saved
+conversion snapshot. The same details appear in print and emailed estimate PDFs;
+blank values are omitted. No additional database migration is needed. Run
+`dotnet run --project TaxDocumentFlows.Tests -- --estimate-contact-checks` for
+isolated lookup and PDF checks without a database connection.
+
+Sales credit-note customer blocks use the same current Clients contact person,
+phone and email, shown between the company name and billing address in details,
+print and emailed PDFs. The original invoice snapshot remains unchanged. Restart
+SalesInvoiceService.API after deployment. Run
+`dotnet run --project TaxDocumentFlows.Tests -- --credit-note-contact-checks` for
+isolated response and PDF checks without a database connection.
+
+Payment receipts show the current Clients contact person, phone and email below
+the customer company in Received From, followed by the billing address. They use
+the invoice detail lookup, so no additional database columns are needed. The view,
+printout and emailed receipt PDF use the same contact fields; blank fields are
+omitted. Restart SalesInvoiceService.API after deployment. Run
+`dotnet run --project TaxDocumentFlows.Tests -- --receipt-contact-checks` for
+isolated lookup checks and receipt PDF samples, including a long billing address.
+
+Purchase orders display the current vendor contact person, phone and email below
+the company name and above the billing address. These values come from the shared
+Vendors record, matched by vendor ID and managing branch, for detail views,
+printouts and emailed PDFs. Saved order amounts and conversion data are unchanged.
+The lookup uses existing vendor columns; no database migration is needed. Restart
+PurchaseOrderService.API after deployment. Run
+`dotnet run --project TaxDocumentFlows.Tests -- --purchase-order-contact-checks`
+for isolated SQLite contact checks and PDF samples without using the application database.
+
+Bills use the same vendor contact display: company, contact person, phone, email,
+then billing address. Contact fields are read from the existing Vendors record
+using vendor ID and managing branch, and appear in details, printouts and emailed
+bill PDFs. Saved bill amounts and purchase-order links remain unchanged. No
+database migration is needed. Restart BillService.API after deployment. Run
+`dotnet run --project TaxDocumentFlows.Tests -- --bill-contact-checks` for
+isolated SQLite lookup checks and PDF samples.
+
+Client service checks run with `dotnet run --project ClientLocationCancellation.Tests`.
+Invoice persistence and conversion checks run with
+`dotnet run --project TaxDocumentFlows.Tests -- --contact-checks-only`; they use
+a disposable LocalDB database and remove it afterward.
+
 ## Branch master table
 
 Branches are stored in `amnikon.Branches`. SalesInvoiceService.API owns the

@@ -420,6 +420,7 @@ namespace SalesInvoiceService.API.Services
                 ClientId = invoice.ClientId,
                 ClientName = invoice.ClientName,
                 CompanyName = invoice.CompanyName,
+                ContactPerson = invoice.ContactPerson,
                 BillingAddress = invoice.BillingAddress,
                 Branch = invoice.Branch,
 

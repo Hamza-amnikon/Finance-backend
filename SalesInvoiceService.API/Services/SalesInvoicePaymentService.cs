@@ -316,7 +316,7 @@ namespace SalesInvoiceService.API.Services
                 Id = payment.Id,
                 SalesInvoiceId = payment.SalesInvoiceId,
                 RequestId = payment.RequestId,
-                PaymentNumber = $"PAY-{payment.Id:D6}",
+                PaymentNumber = FormatPaymentNumber(payment),
                 InvoiceNumber =
                     payment.SalesInvoice.InvoiceNumber ?? string.Empty,
                 ClientId = payment.SalesInvoice.ClientId,
@@ -352,6 +352,27 @@ namespace SalesInvoiceService.API.Services
                         : null,
                 CreatedDate = payment.CreatedDate
             };
+        }
+
+        private static string FormatPaymentNumber(
+            SalesInvoicePayment payment)
+        {
+            if (!string.IsNullOrWhiteSpace(payment.PaymentNumber))
+            {
+                return payment.PaymentNumber;
+            }
+
+            var invoiceNumber = payment.SalesInvoice.InvoiceNumber ?? string.Empty;
+            var separator = invoiceNumber.IndexOf('-');
+
+            if (separator > 0)
+            {
+                var branchCode = invoiceNumber[..separator];
+                return $"PAY-{branchCode}-{payment.Id:D6}";
+            }
+
+            // Older invoices without a branch prefix retain their existing payment number.
+            return $"PAY-{payment.Id:D6}";
         }
 
         private static string Clean(string? value)

@@ -20,6 +20,14 @@ namespace SalesInvoiceService.API.DTOs
 
         public string CompanyName { get; set; } = string.Empty;
 
+        public string ContactPerson { get; set; } = string.Empty;
+
+        public string? ClientContactPerson { get; set; }
+
+        public string ClientPhone { get; set; } = string.Empty;
+
+        public string ClientEmail { get; set; } = string.Empty;
+
         public string BillingAddress { get; set; } = string.Empty;
 
         public string Branch { get; set; } = string.Empty;

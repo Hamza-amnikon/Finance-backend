@@ -122,20 +122,49 @@ namespace RoleService.API.Controllers
 
         [HttpGet("session")]
         [Authorize(AuthenticationSchemes = FinanceAuthenticationSchemes.MicrosoftSession)]
-        public ActionResult<UserSessionResponse> GetSession()
+        public async Task<ActionResult<UserSessionResponse>> GetSession(
+            [FromQuery] bool includePermissions,
+            [FromServices] IUserPagePermissionService permissions,
+            [FromServices] ILogger<AuthController> logger,
+            CancellationToken cancellationToken)
         {
             Response.Headers.CacheControl = "no-store";
-            return Ok(new UserSessionResponse
+            var isAdmin = User.IsInRole(FinanceRoleNames.Admin);
+            var roleId = int.Parse(
+                User.FindFirstValue("role_id")!,
+                CultureInfo.InvariantCulture);
+            var session = new UserSessionResponse
             {
-                IsAdmin = User.IsInRole(FinanceRoleNames.Admin),
+                IsAdmin = isAdmin,
                 UserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
                 Name = User.FindFirstValue(ClaimTypes.Name)!,
                 Email = User.FindFirstValue(ClaimTypes.Email)!,
-                RoleId = int.Parse(
-                    User.FindFirstValue("role_id")!,
-                    CultureInfo.InvariantCulture),
+                RoleId = roleId,
                 Role = User.FindFirstValue(ClaimTypes.Role)!
-            });
+            };
+
+            if (includePermissions && !isAdmin)
+            {
+                try
+                {
+                    session.PagePermissions = await permissions.GetAsync(
+                        roleId,
+                        cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return StatusCode(499);
+                }
+                catch (Exception exception) when (DatabaseAvailabilityMiddleware.IsDatabaseFailure(exception))
+                {
+                    logger.LogError(exception, "Could not load the signed-in user's page permissions.");
+                    return Problem(
+                        statusCode: StatusCodes.Status503ServiceUnavailable,
+                        title: "Page permissions could not be loaded. Please retry.");
+                }
+            }
+
+            return Ok(session);
         }
 
     }

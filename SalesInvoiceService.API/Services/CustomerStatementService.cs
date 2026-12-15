@@ -129,6 +129,7 @@ namespace SalesInvoiceService.API.Services
                 .Select(payment => new
                 {
                     payment.Id,
+                    payment.PaymentNumber,
                     payment.SalesInvoiceId,
                     payment.PaymentDate,
                     payment.Amount,
@@ -193,9 +194,9 @@ namespace SalesInvoiceService.API.Services
                 {
                     Date = payment.PaymentDate,
                     Type = "CashPayment",
-                    DocumentNumber = payment.Reference == string.Empty
+                    DocumentNumber = payment.PaymentNumber ?? (payment.Reference == string.Empty
                         ? $"Payment {payment.Id}"
-                        : payment.Reference,
+                        : payment.Reference),
                     Description = $"Payment received by {payment.PaymentMode}",
                     InvoiceNumber = invoiceNumbers[payment.SalesInvoiceId],
                     Amount = payment.Amount,

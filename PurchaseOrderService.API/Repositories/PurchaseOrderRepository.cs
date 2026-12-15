@@ -262,30 +262,8 @@ namespace PurchaseOrderService.API.Repositories
 
                 await validateIssue(stored, ct);
 
-                var period = stored.OrderDate.ToString(
-                    "yyyyMM",
-                    System.Globalization.CultureInfo.InvariantCulture);
-
-                var counter = await _context.NumberCounters.LockForUpdate(
-                    _context,
-                    "PeriodKey",
-                    period)
-                    .SingleOrDefaultAsync(ct);
-
-                if (counter == null)
-                {
-                    counter = new PurchaseOrderNumberCounter
-                    {
-                        PeriodKey = period
-                    };
-
-                    _context.NumberCounters.Add(counter);
-                }
-
-                counter.LastNumber = checked(counter.LastNumber + 1);
-
-                stored.PurchaseOrderNumber =
-                    $"PO/{stored.OrderDate.Year:D4}/{stored.OrderDate.Month:D3}/{counter.LastNumber:D3}";
+                stored.PurchaseOrderNumber = await DocumentNumbering.NextAsync(
+                    _context, "PUR", stored.Branch, stored.OrderDate, ct);
 
                 stored.IssuedDate = DateTime.UtcNow;
             }

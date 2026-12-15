@@ -1,0 +1,6 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\EstimateClientContactChecks.cs(50,56): warning CS8602: Dereference of a possibly null reference. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\EstimateClientContactChecks.cs(56,56): warning CS8602: Dereference of a possibly null reference. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+BRANCH Dubai: company=1, active=True, bank=
+  BANK id=1, name=Imran Hassan Khan, bank=Wio Bank PJSC, active=True, ledger=333, numberMatches=False, branchNumberSet=True, bankNumberSet=True
+BRANCH Turbhe: company=2, active=True, bank=Axis
+  BANK id=2, name=Amnikon Technologies Pvt Ltd, bank=Axis Bank, active=True, ledger=378, numberMatches=False, branchNumberSet=True, bankNumberSet=True

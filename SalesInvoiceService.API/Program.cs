@@ -121,6 +121,7 @@ builder.Services.AddHttpClient<
                 "ClientService BaseUrl is missing from appsettings.json.");
 
         httpClient.BaseAddress = new Uri(baseUrl);
+        httpClient.Timeout = TimeSpan.FromSeconds(15);
     });
 
 builder.Services.AddScoped<

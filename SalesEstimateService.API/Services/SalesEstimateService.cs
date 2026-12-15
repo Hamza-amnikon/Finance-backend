@@ -11,6 +11,7 @@ namespace SalesEstimateService.API.Services
         private readonly SalesEstimateTaxSettingsService _taxSettings;
         private readonly ISalesEstimateRepository _repository;
         private readonly IClientApiService _clientApiService;
+        private readonly ILogger<SalesEstimateService>? _logger;
         private readonly ICurrencyApiService _currencyApiService;
         private readonly ISalesEstimateCalculator _calculator;
 
@@ -19,11 +20,13 @@ namespace SalesEstimateService.API.Services
             IClientApiService clientApiService,
             ICurrencyApiService currencyApiService,
             ISalesEstimateCalculator calculator,
-            SalesEstimateTaxSettingsService taxSettings)
+            SalesEstimateTaxSettingsService taxSettings,
+            ILogger<SalesEstimateService>? logger = null)
         {
             _taxSettings = taxSettings;
             _repository = repository;
             _clientApiService = clientApiService;
+            _logger = logger;
             _currencyApiService = currencyApiService;
             _calculator = calculator;
         }
@@ -96,7 +99,44 @@ namespace SalesEstimateService.API.Services
                 id,
                 cancellationToken);
 
-            return estimate == null ? null : ToResponse(estimate);
+            if (estimate == null)
+            {
+                return null;
+            }
+
+            var response = ToResponse(estimate);
+
+            try
+            {
+                var client = await _clientApiService.GetByIdAsync(
+                    estimate.ClientId,
+                    cancellationToken);
+
+                if (client?.Id == estimate.ClientId &&
+                    string.Equals(Clean(client.Branch), estimate.Branch, StringComparison.OrdinalIgnoreCase))
+                {
+                    response.ClientContactPerson = Clean(client.ContactPerson);
+                    response.ClientPhone = Clean(client.Phone);
+                    response.ClientEmail = Clean(client.Email);
+
+                    // Preserve the saved contact for conversion and use current details for display.
+                    if (string.IsNullOrWhiteSpace(estimate.ContactPerson))
+                    {
+                        response.ContactPerson = response.ClientContactPerson;
+                    }
+                }
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException ||
+                (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                _logger?.LogWarning(
+                    exception,
+                    "Client contact details could not be loaded for estimate {EstimateId}.",
+                    estimate.Id);
+            }
+
+            return response;
         }
 
         public async Task<(List<SalesEstimateResponseDto> Data, int Total)>
@@ -331,6 +371,7 @@ namespace SalesEstimateService.API.Services
                 ClientId = client.Id,
                 ClientName = Clean(client.Name),
                 CompanyName = Clean(client.CompanyName),
+                ContactPerson = Clean(client.ContactPerson),
                 BillingAddress = billingAddress,
                 EstimateDate = dto.EstimateDate,
                 ValidUntil = dto.ValidUntil,
@@ -412,6 +453,7 @@ namespace SalesEstimateService.API.Services
                 EstimateNumber = estimate.EstimateNumber,
                 ClientName = estimate.ClientName,
                 CompanyName = estimate.CompanyName,
+                ContactPerson = estimate.ContactPerson,
                 BillingAddress = estimate.BillingAddress,
                 EstimateDate = estimate.EstimateDate,
                 ValidUntil = estimate.ValidUntil,

@@ -515,14 +515,6 @@ namespace SalesInvoiceService.API.Controllers
                 });
             }
 
-            if (payment.EmailSentAtUtc.HasValue)
-            {
-                return Conflict(new
-                {
-                    message = "This payment receipt was already emailed to the client."
-                });
-            }
-
             var client = await clientApiService.GetByIdAsync(invoice.ClientId, cancellationToken);
             if (string.IsNullOrWhiteSpace(client?.Email))
             {
@@ -560,8 +552,8 @@ namespace SalesInvoiceService.API.Controllers
                 var saved = await paymentContext.SalesInvoicePayments
                     .Where(row =>
                         row.Id == paymentId &&
-                        row.Status == "Recorded" &&
-                        row.EmailSentAtUtc == null)
+                        row.SalesInvoiceId == id &&
+                        row.Status == "Recorded")
                     .ExecuteUpdateAsync(setters => setters
                         .SetProperty(row => row.EmailSentAtUtc, sentAtUtc),
                         cancellationToken);
@@ -684,6 +676,9 @@ namespace SalesInvoiceService.API.Controllers
                     InvoiceNumber = estimate.EstimateNumber,
                     ClientName = estimate.ClientName,
                     CompanyName = estimate.CompanyName,
+                    ContactPerson = (estimate.ClientContactPerson ?? estimate.ContactPerson)?.Trim() ?? string.Empty,
+                    ClientPhone = estimate.ClientPhone,
+                    ClientEmail = estimate.ClientEmail,
                     BillingAddress = estimate.BillingAddress,
                     InvoiceDate = estimate.EstimateDate,
                     DueDate = estimate.ValidUntil,

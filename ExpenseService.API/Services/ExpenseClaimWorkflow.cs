@@ -4,6 +4,17 @@ namespace ExpenseService.API.Services
 {
     public static class ExpenseClaimWorkflow
     {
+        public static string ValidatePaymentMode(string? value)
+        {
+            var mode = value?.Trim() ?? "";
+            if (mode != "Cash" && mode != "Cheque" && mode != "NEFT/RTGS/IMPS")
+            {
+                throw new ValidationException("Select Cash, Cheque or NEFT/RTGS/IMPS.");
+            }
+
+            return mode;
+        }
+
         public static bool IsOwner(string owner, string actor) =>
             string.Equals(owner.Trim(), actor.Trim(), StringComparison.OrdinalIgnoreCase);
 

@@ -1,3 +1,4 @@
+using SparkFinance.Database;
 using Microsoft.EntityFrameworkCore;
 using SalesInvoiceService.API.Data;
 using SalesInvoiceService.API.Models;
@@ -66,13 +67,20 @@ try
     var second = await Issue("Office Beta", date);
     var third = await Issue("Office Alpha", date);
     var other = await Issue("Office Other", date);
-    var legacy = await Issue("Office Legacy", date);
+    try
+    {
+        await Issue("Office Legacy", date);
+        throw new InvalidOperationException("A missing branch code was accepted.");
+    }
+    catch (ArgumentException)
+    {
+        Check(true, "New documents require a configured branch code.");
+    }
 
-    Check(first.InvoiceNumber == "01-2026/011/001", "Prefix comes from the saved branch, independent of branch name.");
-    Check(second.InvoiceNumber == "02-2026/011/002", "The second branch uses its own prefix and preserves the existing monthly sequence.");
-    Check(third.InvoiceNumber == "01-2026/011/003", "Repeated issuance of new drafts advances the sequence without duplicate numbers.");
-    Check(other.InvoiceNumber == "HQ9-2026/011/004", "Future branch prefixes do not require a source-code mapping.");
-    Check(legacy.InvoiceNumber == "2026/011/005", "An unconfigured branch retains the existing number format.");
+    Check(first.InvoiceNumber == "INV-01-2026-000001", "Prefix comes from the saved branch, independent of branch name.");
+    Check(second.InvoiceNumber == "INV-02-2026-000001", "Each branch starts an independent annual sequence.");
+    Check(third.InvoiceNumber == "INV-01-2026-000002", "Repeated issuance of new drafts advances the sequence without duplicate numbers.");
+    Check(other.InvoiceNumber == "INV-HQ9-2026-000001", "Future branch prefixes do not require a source-code mapping.");
 
     var branch = await setup.BranchMasters.SingleAsync(entry => entry.Name == "Office Alpha");
     branch.InvoiceNumberPrefix = "A7";
@@ -81,8 +89,8 @@ try
     var changed = await Issue("Office Alpha", date);
     var nextMonth = await Issue("Office Beta", date.AddMonths(1));
 
-    Check(changed.InvoiceNumber == "A7-2026/011/006", "A changed saved prefix applies to future invoices.");
-    Check(nextMonth.InvoiceNumber == "02-2026/012/001", "The existing monthly reset is preserved.");
+    Check(changed.InvoiceNumber == "INV-A7-2026-000001", "A changed saved prefix applies to future invoices.");
+    Check(nextMonth.InvoiceNumber == "INV-02-2026-000002", "The sequence continues across months in the same year.");
     Check(await setup.SalesInvoices.AsNoTracking().Where(entry => entry.Id == first.Id)
         .Select(entry => entry.InvoiceNumber).SingleAsync() == first.InvoiceNumber,
         "Previously issued numbers remain unchanged after branch settings change.");
@@ -102,8 +110,15 @@ try
     }
 
     await using var verification = new SalesInvoiceDbContext(options);
-    var counter = await verification.Set<InvoiceNumberCounter>().SingleAsync(entry => entry.PeriodKey == "202611");
-    Check(counter.LastNumber == 6, "Failed issuance rolls back the counter increment.");
+    var counter = await verification.Set<DocumentNumberCounter>().SingleAsync(entry => entry.ScopeKey == "INV-01-2026");
+    Check(counter.LastNumber == 2, "Failed issuance does not advance the counter.");
+    var nextYear = await Issue("Office Beta", date.AddYears(1));
+    Check(nextYear.InvoiceNumber == "INV-02-2027-000001", "A new year starts a new sequence.");
+    var concurrent = await Task.WhenAll(Enumerable.Range(0, 8)
+        .Select(_ => Issue("Office Beta", date)));
+    Check(concurrent.Select(entry => entry.InvoiceNumber).Distinct().Count() == 8,
+        "Concurrent issuance assigns unique numbers within the branch and year.");
+    await DocumentNumberingChecks.RunAsync(connection, Check);
 }
 finally
 {

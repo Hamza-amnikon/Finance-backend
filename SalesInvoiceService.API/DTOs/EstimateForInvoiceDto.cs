@@ -7,6 +7,10 @@ namespace SalesInvoiceService.API.DTOs
         public string? EstimateNumber { get; set; }
         public string ClientName { get; set; } = string.Empty;
         public string CompanyName { get; set; } = string.Empty;
+        public string? ContactPerson { get; set; }
+        public string? ClientContactPerson { get; set; }
+        public string ClientPhone { get; set; } = string.Empty;
+        public string ClientEmail { get; set; } = string.Empty;
         public string BillingAddress { get; set; } = string.Empty;
         public DateOnly EstimateDate { get; set; }
         public DateOnly ValidUntil { get; set; }

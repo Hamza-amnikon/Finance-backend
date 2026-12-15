@@ -196,23 +196,8 @@ namespace BillService.API.Repositories
                 }
 
                 await validateIssue(stored, cancellationToken);
-                var period = stored.BillDate.ToString("yyyyMM", System.Globalization.CultureInfo.InvariantCulture);
-                var counter = await _context.NumberCounters.LockForUpdate(
-                    _context,
-                    "PeriodKey",
-                    period)
-                    .SingleOrDefaultAsync(cancellationToken);
-                if (counter == null)
-                {
-                    counter = new()
-                    {
-                        PeriodKey = period
-                    };
-                    _context.NumberCounters.Add(counter);
-                }
-
-                counter.LastNumber = checked(counter.LastNumber + 1);
-                stored.BillNumber = $"BILL/{stored.BillDate.Year:D4}/{stored.BillDate.Month:D3}/{counter.LastNumber:D3}";
+                stored.BillNumber = await DocumentNumbering.NextAsync(
+                    _context, "BILL", stored.Branch, stored.BillDate, cancellationToken);
                 stored.IssuedDate = DateTime.UtcNow;
             }
             else if (target == BillStatus.Cancelled)

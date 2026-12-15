@@ -1,0 +1,16 @@
+PASS existing lock mapping for BillService.API.Models.Bill
+PASS existing lock mapping for BillService.API.Models.BillNumberCounter
+PASS existing lock mapping for PurchaseOrderService.API.Models.PurchaseOrder
+PASS existing lock mapping for PurchaseOrderService.API.Models.PurchaseOrderNumberCounter
+PASS existing lock mapping for PaymentMadeService.API.Models.PaymentBillLookup
+PASS existing lock mapping for PaymentMadeService.API.Models.PaymentMade
+PASS existing lock mapping for PaymentMadeService.API.Models.PaymentMadeNumberCounter
+PASS existing lock mapping for VendorCreditService.API.Models.VendorCredit
+PASS existing lock mapping for VendorCreditService.API.Models.VendorCreditNumberCounter
+PASS existing lock mapping for VendorCreditService.API.Models.PurchaseBillLookup
+PASS existing lock mapping for VendorCreditService.API.Models.VendorCreditApplication
+PASS existing lock mapping for SalesInvoiceService.API.Models.SalesInvoice
+PASS existing lock mapping for SalesInvoiceService.API.Models.InvoiceNumberCounter
+PASS existing lock mapping for SalesInvoiceService.API.Models.SalesCreditNote
+PASS existing lock mapping for SalesInvoiceService.API.Models.CreditNoteNumberCounter
+15 real-model lock checks passed without contacting a database.

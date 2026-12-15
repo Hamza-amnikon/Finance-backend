@@ -1,0 +1,24 @@
+PASS: Missing token
+PASS: Valid bearer
+PASS: Name claim is mapped
+PASS: Valid cookie
+PASS: Name claim is mapped
+PASS: Wrong signature
+PASS: Wrong issuer
+PASS: Wrong audience
+PASS: Expired token
+PASS: Future token
+PASS: Unsigned token
+PASS: Missing expiry
+PASS: Malformed bearer cannot fall back to cookie
+PASS: Invalid bearer cannot fall back to cookie
+PASS: Wrong algorithm
+PASS: Existing default admin cookie scheme is preserved
+PASS: Registration does not replace authentication defaults
+PASS: Missing settings rejected
+PASS: Private key rejected
+PASS: Malformed key rejected
+PASS: Weak RSA key rejected
+PASS: Negative clock skew rejected
+PASS: Validator holds public key material only
+Passed 23 shared JWT validation checks.

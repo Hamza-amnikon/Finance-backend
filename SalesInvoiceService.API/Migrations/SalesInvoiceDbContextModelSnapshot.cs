@@ -565,6 +565,11 @@ namespace SalesInvoiceService.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("ContactPerson")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
 
@@ -844,6 +849,10 @@ namespace SalesInvoiceService.API.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("PaymentNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Reference")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -880,12 +889,30 @@ namespace SalesInvoiceService.API.Migrations
                         .IsUnique()
                         .HasFilter("[BankTransactionId] IS NOT NULL");
 
+                    b.HasIndex("PaymentNumber")
+                        .IsUnique()
+                        .HasFilter("[PaymentNumber] IS NOT NULL");
+
                     b.HasIndex("RequestId")
                         .IsUnique();
 
                     b.HasIndex("SalesInvoiceId", "PaymentDate");
 
                     b.ToTable("SalesInvoicePayments", "sales");
+                });
+
+            modelBuilder.Entity("SparkFinance.Database.DocumentNumberCounter", b =>
+                {
+                    b.Property<string>("ScopeKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("ScopeKey");
+
+                    b.ToTable("DocumentNumberCounters", "dbo");
                 });
 
             modelBuilder.Entity("SalesInvoiceService.API.Models.CustomerCreditApplication", b =>

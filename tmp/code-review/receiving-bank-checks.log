@@ -1,0 +1,28 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\EstimateClientContactChecks.cs(50,56): warning CS8602: Dereference of a possibly null reference. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\EstimateClientContactChecks.cs(56,56): warning CS8602: Dereference of a possibly null reference. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+PASS: SalesInvoiceService creates one VAT posting
+PASS: SalesInvoiceService preserves the configured tax amount, including three decimals
+PASS: SalesCreditNoteService creates one VAT posting
+PASS: SalesCreditNoteService preserves the configured tax amount, including three decimals
+PASS: BillService creates one VAT posting
+PASS: BillService preserves the configured tax amount, including three decimals
+PASS: Configured general VAT is reusable without a country switch: OM
+PASS: Configured general VAT is reusable without a country switch: ZZ
+PASS: SalesInvoiceService rejects an invalid VAT source for OM
+PASS: BillService rejects an invalid VAT source for OM
+PASS: SalesInvoiceService rejects an invalid VAT source for AE
+PASS: BillService rejects an invalid VAT source for IN
+PASS: SalesInvoiceService posts OUTPUT_CGST + OUTPUT_SGST
+PASS: SalesCreditNoteService posts OUTPUT_CGST + OUTPUT_SGST
+PASS: BillService posts INPUT_CGST + INPUT_SGST
+PASS: SalesInvoiceService posts OUTPUT_IGST
+PASS: BillService posts INPUT_IGST
+PASS: The billing branch account number selects its own active company bank, preserving leading zeros
+PASS: The lookup does not expose the full bank account number
+PASS: The receiving bank currency is preserved for converted receipts
+PASS: An account without an accounting ledger is rejected
+PASS: Duplicate matching bank accounts are rejected instead of choosing one
+PASS: A configured account number never falls back to an unrelated account
+PASS: An unambiguous active company bank can be resolved when the branch has no account number
+PASS: A missing branch cannot supply a receiving bank
+PASS: A branch without an accounting company is rejected

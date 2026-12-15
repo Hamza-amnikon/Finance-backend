@@ -135,6 +135,7 @@ try
     {
         ClientId = Guid.NewGuid(),
         ClientName = "Test",
+        InvoiceNumber = "02-2026/011/001",
         Currency = "USD",
         Branch = "Dubai",
         Status = SalesInvoiceStatus.Issued,
@@ -185,6 +186,59 @@ try
     var summary = await summaryService.GetSummaryAsync(invoice.Id, CancellationToken.None);
     Check(summary!.PaidAmount == 340m && summary.BalanceDue == 660m && summary.Payments.Count == 5 &&
         summary.Payments.Any(row => row.Status == "Voided"), "Summary recalculates balance while retaining voided payment history");
+    Check(summary.Payments.All(payment => payment.PaymentNumber == $"PAY-02-{payment.Id:D6}"),
+        "Recorded and voided receipts include the linked invoice branch code");
+
+    async Task<int> SearchCount(string term, string[]? allowedBranches = null)
+    {
+        var result = await summaryService.GetPagedAsync(
+            1, 20, term, null, null, null, null, null, null,
+            CancellationToken.None, allowedBranches);
+        return result.Total;
+    }
+
+    Check(await SearchCount("PAY-02-000005") == 1,
+        "Payment search accepts the complete branch-prefixed receipt number");
+    Check(await SearchCount("PAY-01-000005") == 0,
+        "Payment search rejects an incorrect branch code for the same payment ID");
+    Check(await SearchCount("pay-02-000005") == 1,
+        "Payment number search accepts lowercase PAY prefix");
+    Check(await SearchCount("PAY-000005") == 1 && await SearchCount("5") == 1,
+        "Legacy payment numbers and numeric ID searches remain supported");
+    Check(await SearchCount("PAY-02-000005", ["Other branch"]) == 0,
+        "Payment number search preserves branch access restrictions");
+
+    var secondInvoice = new SalesInvoice
+    {
+        ClientId = Guid.NewGuid(),
+        ClientName = "Second customer",
+        InvoiceNumber = "01-2026/011/002",
+        Currency = "USD",
+        Branch = "Other branch",
+        Status = SalesInvoiceStatus.Issued,
+        GrandTotal = 100m,
+        InvoiceDate = invoice.InvoiceDate,
+        DueDate = invoice.DueDate
+    };
+    context.SalesInvoicePayments.Add(new SalesInvoicePayment
+    {
+        SalesInvoice = secondInvoice,
+        RequestId = Guid.NewGuid(),
+        Amount = 10m,
+        Currency = "USD",
+        PaymentMode = "Cheque",
+        Reference = "SECOND-BRANCH",
+        PaymentDate = invoice.InvoiceDate
+    });
+    await context.SaveChangesAsync();
+    var secondSummary = await summaryService.GetSummaryAsync(secondInvoice.Id, CancellationToken.None);
+    Check(secondSummary!.Payments.Single().PaymentNumber == "PAY-01-000006",
+        "Different branches use their own invoice code and retain the global payment sequence");
+    context.SalesInvoicePayments.RemoveRange(await context.SalesInvoicePayments
+        .Where(payment => payment.SalesInvoiceId == secondInvoice.Id).ToListAsync());
+    context.SalesInvoices.Remove(secondInvoice);
+    await context.SaveChangesAsync();
+
     await Reject(() => service.VoidAsync(2, "Test", CancellationToken.None), "Posted bank transaction cannot be silently voided");
     await Reject(() => service.VoidAsync(3, "Test", CancellationToken.None), "Existing accounting posting requires reviewed reversal");
     Check(await context.SalesInvoicePayments.CountAsync() == 4, "Rejected voids leave payments recorded");

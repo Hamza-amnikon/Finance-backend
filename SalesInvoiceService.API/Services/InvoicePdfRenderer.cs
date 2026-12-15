@@ -40,6 +40,11 @@ namespace SalesInvoiceService.API.Services
         private List<string> _receiptNotesOverflow = new();
         private bool _isEstimate;
         private SalesCreditNoteResponseDto? _creditNote;
+        private double _headerBottom = 161;
+
+        private bool UsesWordDocumentLayout => _paymentReceipt == null;
+
+        private double ContentBottom => UsesWordDocumentLayout ? 792 : PageBottom;
 
         public byte[] RenderReceipt(
             SalesInvoiceResponseDto invoice,
@@ -74,8 +79,8 @@ namespace SalesInvoiceService.API.Services
             _document.Info.Title = $"Payment Receipt {payment.PaymentNumber}";
             AddPage();
             DrawHeader();
-            DrawReceiptClient();
-            DrawReceiptDetails();
+            var clientBottom = DrawReceiptClient();
+            DrawReceiptDetails(clientBottom);
             _y = 760;
             DrawFooter();
 
@@ -123,6 +128,9 @@ namespace SalesInvoiceService.API.Services
                 InvoiceNumber = creditNote.CreditNoteNumber,
                 ClientName = creditNote.ClientName,
                 CompanyName = creditNote.CompanyName,
+                ContactPerson = creditNote.ClientContactPerson ?? creditNote.ContactPerson,
+                ClientPhone = creditNote.ClientPhone,
+                ClientEmail = creditNote.ClientEmail,
                 BillingAddress = creditNote.BillingAddress,
                 InvoiceDate = creditNote.CreditNoteDate,
                 DueDate = creditNote.CreditNoteDate,
@@ -172,10 +180,10 @@ namespace SalesInvoiceService.API.Services
                 }
             }
 
-            _body = new XFont("InvoiceVera", 8, XFontStyleEx.Regular);
-            _small = new XFont("InvoiceVera", 7, XFontStyleEx.Regular);
-            _strong = new XFont("InvoiceVera", 8, XFontStyleEx.Bold);
-            _heading = new XFont("InvoiceVera", 12, XFontStyleEx.Bold);
+            _body = new XFont("InvoiceVera", 10.5, XFontStyleEx.Regular);
+            _small = new XFont("InvoiceVera", 10, XFontStyleEx.Regular);
+            _strong = new XFont("InvoiceVera", 10.5, XFontStyleEx.Bold);
+            _heading = new XFont("InvoiceVera", 16, XFontStyleEx.Bold);
             _invoice = invoice;
             _paymentSummary = paymentSummary;
             _paymentReceipt = null;
@@ -188,9 +196,10 @@ namespace SalesInvoiceService.API.Services
             AddPage();
 
             DrawHeader();
-            DrawClient();
-            DrawTableHeader(274);
-            _y = 304;
+            var clientBottom = DrawClient();
+            var tableHeaderY = clientBottom + 19;
+            DrawTableHeader(tableHeaderY);
+            _y = tableHeaderY + 30;
             DrawItems();
             DrawNotesAndBank();
             DrawBottom();
@@ -239,7 +248,7 @@ namespace SalesInvoiceService.API.Services
         {
             // Same curves as CompanyDocumentHeader's 800 x 120 SVG.
             const double xScale = 595.0 / 800.0;
-            const double yScale = 63.0 / 120.0;
+            var yScale = (UsesWordDocumentLayout ? 98.0 : 63.0) / 120.0;
             XPoint Point(double x, double y) => new(x * xScale, y * yScale);
 
             var purpleWave = new XGraphicsPath();
@@ -289,51 +298,74 @@ namespace SalesInvoiceService.API.Services
                 "amnikon-document-logo.jpg");
             using (var logo = XImage.FromFile(logoPath))
             {
-                _graphics.DrawImage(logo, 37, 75, 120, 77);
+                if (UsesWordDocumentLayout)
+                {
+                    _graphics.DrawImage(logo, -6, 30, 198, 118);
+                }
+                else
+                {
+                    _graphics.DrawImage(logo, 37, 75, 120, 77);
+                }
             }
 
             var issuer = _invoice.Issuer!;
             var companyEnd = DrawWrapped(
                 issuer.CompanyName,
-                180,
-                65,
+                UsesWordDocumentLayout ? 184 : 180,
+                UsesWordDocumentLayout ? 68 : 65,
                 270,
                 _heading,
                 _blue,
-                14);
-            companyEnd = DrawWrapped(issuer.Address, 180, companyEnd + 2, 270, _small);
+                UsesWordDocumentLayout ? 18 : 14);
+            var companyX = UsesWordDocumentLayout ? 184 : 180;
+            companyEnd = DrawWrapped(issuer.Address, companyX, companyEnd + 2, 270, _small);
 
             if (!string.IsNullOrWhiteSpace(issuer.CompanyRegistrationNumber))
             {
-                Text($"CR Number: {issuer.CompanyRegistrationNumber}", 180, companyEnd, 270, 10, _small);
-                companyEnd += 11;
+                Text($"CR Number: {issuer.CompanyRegistrationNumber}", companyX, companyEnd, 270, 14, _small);
+                companyEnd += UsesWordDocumentLayout ? 14 : 11;
             }
 
             if (!string.IsNullOrWhiteSpace(issuer.TaxRegistrationNumber))
             {
-                Text($"{TaxLabel()}: {issuer.TaxRegistrationNumber}", 180, companyEnd, 270, 10, _small);
+                Text($"{TaxLabel()}: {issuer.TaxRegistrationNumber}", companyX, companyEnd, 270, 14, _small);
             }
 
             var documentLabel = _paymentReceipt != null
                 ? "PAYMENT RECEIPT"
                 : _creditNote != null
-                    ? "CREDIT NOTE#"
+                    ? "CREDIT NOTE"
                     : _isEstimate
-                        ? "ESTIMATE#"
-                        : "INVOICE#";
+                        ? "ESTIMATE"
+                        : "INVOICE";
             var documentNumber = _paymentReceipt?.PaymentNumber ?? _invoice.InvoiceNumber!;
             var documentDate = _paymentReceipt?.PaymentDate ?? _invoice.InvoiceDate;
-            Text(documentLabel, 475, 99, 100, 11, _small, _blue);
-            Text(documentNumber, 475, 111, 100, 24, _small);
-            Text($"Date: {Date(documentDate)}", 475, 135, 100, 12, _small);
+            var numberX = UsesWordDocumentLayout ? 486 : 475;
+            var numberWidth = Right - numberX;
+            Text(documentLabel, numberX, UsesWordDocumentLayout ? 92 : 99, numberWidth, 14, _small, _blue);
+            var numberY = UsesWordDocumentLayout ? 107d : 111d;
+            var numberBottom = DrawDocumentNumber(documentNumber, numberX, numberY, numberWidth);
+            var dateY = Math.Max(UsesWordDocumentLayout ? 122 : 135, numberBottom + 1);
+            Text($"Date: {Date(documentDate)}", numberX, dateY, numberWidth, 14, _small);
             if (_paymentReceipt != null)
             {
                 Text(_paymentReceipt.Status, 475, 146, 100, 11, _small, _blue);
             }
-            _graphics.DrawLine(_rule, Left, 161, Right, 161);
+            _headerBottom = UsesWordDocumentLayout
+                ? Math.Max(156, companyEnd + (string.IsNullOrWhiteSpace(issuer.TaxRegistrationNumber) ? 0 : 14) + 12)
+                : 161;
+            if (UsesWordDocumentLayout)
+            {
+                _headerBottom = Math.Max(_headerBottom, dateY + 25);
+            }
+            _graphics.DrawLine(_rule, Left, _headerBottom, Right, _headerBottom);
+            if (UsesWordDocumentLayout)
+            {
+                _graphics.DrawLine(_rule, Left, _headerBottom + 2, Right, _headerBottom + 2);
+            }
         }
 
-        private void DrawReceiptClient()
+        private double DrawReceiptClient()
         {
             var payment = _paymentReceipt!;
             Text("Received From,", 27, 175, 250, 12, _small);
@@ -341,22 +373,37 @@ namespace SalesInvoiceService.API.Services
                 ? payment.ClientName
                 : _invoice.CompanyName;
             var next = DrawWrapped(clientName, 27, 189, 280, _strong);
-            if (!string.IsNullOrWhiteSpace(_invoice.CompanyName) &&
-                !string.Equals(_invoice.CompanyName, payment.ClientName, StringComparison.Ordinal))
+            var contactPerson = _invoice.ClientContactPerson ?? _invoice.ContactPerson;
+            if (!string.IsNullOrWhiteSpace(contactPerson))
             {
-                next = DrawWrapped(payment.ClientName, 27, next, 280, _small);
+                next = DrawWrapped(contactPerson, 27, next, 280, _small);
             }
-            DrawWrapped(_invoice.BillingAddress, 27, next + 2, 295, _small);
+
+            if (!string.IsNullOrWhiteSpace(_invoice.ClientPhone))
+            {
+                next = DrawWrapped(_invoice.ClientPhone, 27, next, 280, _small);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_invoice.ClientEmail))
+            {
+                next = DrawWrapped(_invoice.ClientEmail, 27, next, 280, _small);
+            }
+
+            var addressBottom = DrawWrapped(_invoice.BillingAddress, 27, next + 2, 295, _small);
 
             RightText($"Invoice: {payment.InvoiceNumber}", 345, 175, 223, _small);
             RightText($"Payment date: {Date(payment.PaymentDate)}", 345, 188, 223, _small);
             RightText($"Billing Branch: {payment.Branch}", 345, 201, 223, _small);
             RightText($"Currency: {payment.Currency}", 345, 214, 223, _small);
-            _graphics.DrawLine(_rule, Left, 255, Right, 255);
+            var clientBottom = Math.Max(255, addressBottom + 12);
+            _graphics.DrawLine(_rule, Left, clientBottom, Right, clientBottom);
+            return clientBottom;
         }
 
-        private void DrawReceiptDetails()
+        private void DrawReceiptDetails(double clientBottom)
         {
+            var detailLayout = _graphics.Save();
+            _graphics.TranslateTransform(0, clientBottom - 255);
             var payment = _paymentReceipt!;
             Text("Payment Details", Left, 273, 200, 14, _strong);
             _graphics.DrawLine(XPens.Black, Left, 286, 92, 286);
@@ -420,21 +467,41 @@ namespace SalesInvoiceService.API.Services
                 Right - Left,
                 12,
                 _small);
+            _graphics.Restore(detailLayout);
         }
 
-        private void DrawClient()
+        private double DrawClient()
         {
+            var clientLayout = _graphics.Save();
+            if (UsesWordDocumentLayout)
+            {
+                _graphics.TranslateTransform(0, _headerBottom - 161);
+            }
             Text(_creditNote != null ? "Credit To," : _isEstimate ? "Prepared For," : "Issued To,", 27, 175, 250, 12, _small);
             var clientName = string.IsNullOrWhiteSpace(_invoice.CompanyName)
                 ? _invoice.ClientName
                 : _invoice.CompanyName;
             var next = DrawWrapped(clientName, 27, 189, 280, _strong);
-            if (!string.IsNullOrWhiteSpace(_invoice.CompanyName) &&
+            if (!string.IsNullOrWhiteSpace(_invoice.ContactPerson))
+            {
+                next = DrawWrapped(_invoice.ContactPerson, 27, next, 280, _small);
+            }
+            else if (!_isEstimate && _creditNote == null && !string.IsNullOrWhiteSpace(_invoice.CompanyName) &&
                 !string.Equals(_invoice.CompanyName, _invoice.ClientName, StringComparison.Ordinal))
             {
                 next = DrawWrapped(_invoice.ClientName, 27, next, 280, _small);
             }
-            DrawWrapped(_invoice.BillingAddress, 27, next + 2, 295, _small);
+            if (!string.IsNullOrWhiteSpace(_invoice.ClientPhone))
+            {
+                next = DrawWrapped(_invoice.ClientPhone, 27, next, 280, _small);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_invoice.ClientEmail))
+            {
+                next = DrawWrapped(_invoice.ClientEmail, 27, next, 280, _small);
+            }
+
+            var addressBottom = DrawWrapped(_invoice.BillingAddress, 27, next + 2, 295, _small);
 
             if (_creditNote != null)
             {
@@ -463,11 +530,26 @@ namespace SalesInvoiceService.API.Services
                 }
             }
 
-            _graphics.DrawLine(_rule, Left, 255, Right, 255);
+            var clientBottom = Math.Max(UsesWordDocumentLayout ? 265 : 255, addressBottom + 12);
+            _graphics.DrawLine(_rule, Left, clientBottom, Right, clientBottom);
+            if (UsesWordDocumentLayout)
+            {
+                _graphics.DrawLine(_rule, Left, clientBottom + 2, Right, clientBottom + 2);
+            }
+            _graphics.Restore(clientLayout);
+            return clientBottom + (UsesWordDocumentLayout ? _headerBottom - 161 : 0);
         }
 
         private void DrawTableHeader(double y)
         {
+            if (UsesWordDocumentLayout)
+            {
+                HeaderCell("Item Description", 20, y, 251);
+                HeaderCell("Quantity", 283, y, 87);
+                HeaderCell(_creditNote != null ? "Rate / Credit" : "Unit Price", 382, y, 87);
+                HeaderCell(_creditNote != null ? "Total Credit" : "Total", 481, y, 94);
+                return;
+            }
             HeaderCell("Item Description", 20, y, 261);
             HeaderCell("Quantity", 289, y, 58);
             HeaderCell(_creditNote != null ? "Rate / Credit" : "Unit Price", 355, y, 103);
@@ -477,22 +559,31 @@ namespace SalesInvoiceService.API.Services
         private void HeaderCell(string label, double x, double y, double width)
         {
             _graphics.DrawRectangle(_blue, x, y, width, 21);
-            Text(label, x, y + 6, width, 12, _small, XBrushes.White, XStringFormats.TopCenter);
+            Text(label, x, y + (UsesWordDocumentLayout ? 4 : 6), width, UsesWordDocumentLayout ? 14 : 12,
+                UsesWordDocumentLayout ? _strong : _small, XBrushes.White, XStringFormats.TopCenter);
         }
 
         private void DrawItems()
         {
             var firstPage = true;
+            var lineHeight = UsesWordDocumentLayout ? 14 : 11;
+            var quantityX = UsesWordDocumentLayout ? 283 : 289;
+            var quantityWidth = UsesWordDocumentLayout ? 87 : 58;
+            var priceX = UsesWordDocumentLayout ? 382 : 355;
+            var priceWidth = UsesWordDocumentLayout ? 87 : 103;
+            var totalX = UsesWordDocumentLayout ? 481 : 466;
+            var totalWidth = UsesWordDocumentLayout ? 94 : 109;
+            var descriptionWidth = UsesWordDocumentLayout ? 255 : 242;
             foreach (var item in _invoice.Items.OrderBy(item => item.LineNumber))
             {
-                var descriptionLines = Wrap(item.Description, 242, _small);
-                var nameLines = Wrap(item.ServiceName, 242, _strong);
+                var descriptionLines = Wrap(item.Description, descriptionWidth, _small);
+                var nameLines = Wrap(item.ServiceName, descriptionWidth, _strong);
                 var detailLines =
                     (item.DiscountEnabled && item.DiscountAmount > 0 ? 1 : 0) +
                     (item.TaxRate > 0 ? 1 : 0);
                 var height = Math.Max(
-                    36 + Math.Max(0, detailLines - 1) * 11,
-                    16 + nameLines.Count * 11 + descriptionLines.Count * 10);
+                    (UsesWordDocumentLayout ? 44 : 36) + Math.Max(0, detailLines - 1) * lineHeight,
+                    16 + nameLines.Count * lineHeight + descriptionLines.Count * (UsesWordDocumentLayout ? 14 : 10));
 
                 if (_y + height > 680)
                 {
@@ -501,30 +592,35 @@ namespace SalesInvoiceService.API.Services
                 }
 
                 _graphics.DrawRectangle(_gray, Left, _y, Right - Left, height);
-                var nameBottom = DrawWrapped(item.ServiceName, 27, _y + 6, 242, _strong);
-                DrawWrapped(item.Description, 27, nameBottom, 242, _small);
+                var nameBottom = DrawWrapped(item.ServiceName, 27, _y + 6, descriptionWidth, _strong);
+                DrawWrapped(item.Description, 27, nameBottom, descriptionWidth, _small);
                 var creditItem = _creditNote?.Items.FirstOrDefault(row => row.Id == item.Id);
-                CenterText(creditItem?.CreditAmount != null ? "Amount" : item.Quantity.ToString(CultureInfo.InvariantCulture), 289, _y + 7, 58, _body);
-                CenterText(creditItem?.CreditAmount != null ? "adjustment" : UnitName(item.Unit), 289, _y + 21, 58, _small);
-                CenterText(Money(creditItem?.CreditAmount ?? item.UnitPrice), 355, _y + 7, 103, _body);
+                CenterText(creditItem?.CreditAmount != null ? "Amount" : item.Quantity.ToString(CultureInfo.InvariantCulture), quantityX, _y + 7, quantityWidth, _body);
+                if (creditItem?.CreditAmount != null ||
+                    item.Unit != global::SalesInvoiceService.API.Models.ServiceUnit.FixedFee)
+                {
+                    CenterText(creditItem?.CreditAmount != null ? "adjustment" : UnitName(item.Unit), quantityX, _y + 21, quantityWidth, _small);
+                }
+                CenterText(Money(creditItem?.CreditAmount ?? item.UnitPrice), priceX, _y + 7, priceWidth, _body);
                 var priceLine = _y + 20;
                 if (item.DiscountEnabled && item.DiscountAmount > 0)
                 {
-                    CenterText($"Discount: {Money(item.DiscountAmount)}", 355, priceLine, 103, _small);
-                    priceLine += 11;
+                    CenterText($"Discount: {Money(item.DiscountAmount)}", priceX, priceLine, priceWidth, _small);
+                    priceLine += lineHeight;
                 }
                 if (item.TaxRate > 0)
                 {
-                    CenterText($"Tax: {item.TaxRate:0.##}%", 355, priceLine, 103, _small);
+                    CenterText($"Tax: {item.TaxRate:0.##}%", priceX, priceLine, priceWidth, _small);
                 }
-                CenterText(Money(item.LineTotal), 466, _y + 7, 109, _strong);
+                CenterText(Money(item.LineTotal), totalX, _y + 7, totalWidth, UsesWordDocumentLayout ? _body : _strong);
                 _y += height;
             }
 
-            if (firstPage && _y < 485)
+            var minimumItemsBottom = UsesWordDocumentLayout ? 505 : 485;
+            if (firstPage && _y < minimumItemsBottom)
             {
-                _graphics.DrawRectangle(_gray, Left, _y, Right - Left, 485 - _y);
-                _y = 485;
+                _graphics.DrawRectangle(_gray, Left, _y, Right - Left, minimumItemsBottom - _y);
+                _y = minimumItemsBottom;
             }
         }
 
@@ -536,11 +632,11 @@ namespace SalesInvoiceService.API.Services
                 : _invoice.Notes;
             var bankDetails = new List<(string Label, string Value)>
             {
-                ("Name on account", issuer.BankAccountName),
-                ("Bank name", issuer.BankName),
+                (UsesWordDocumentLayout ? "Name on Account" : "Name on account", issuer.BankAccountName),
+                (UsesWordDocumentLayout ? "Bank Name" : "Bank name", issuer.BankName),
                 ("Account number", issuer.BankAccountNumber),
                 ("IBAN", issuer.BankIban),
-                ("SWIFT / BIC", issuer.BankSwiftCode)
+                (UsesWordDocumentLayout ? "BIC Code" : "SWIFT / BIC", issuer.BankSwiftCode)
             }.Where(row => _creditNote == null && !string.IsNullOrWhiteSpace(row.Value)).ToList();
 
             if (string.IsNullOrWhiteSpace(notes) && bankDetails.Count == 0)
@@ -549,17 +645,21 @@ namespace SalesInvoiceService.API.Services
                 return;
             }
 
-            _y = Math.Max(_y + 16, _document.PageCount == 1 ? 500 : _y + 16);
+            var panelGap = UsesWordDocumentLayout ? 18 : 16;
+            var lineHeight = UsesWordDocumentLayout ? 14 : 11;
+            var minimumNotesTop = UsesWordDocumentLayout ? 523 : 500;
+            _y = Math.Max(_y + panelGap, _document.PageCount == 1 ? minimumNotesTop : _y + panelGap);
             var notesHeight = string.IsNullOrWhiteSpace(notes)
                 ? 0
-                : 22 + Wrap(notes, Right - Left - 14, _small).Count * 11;
-            var bankHeight = bankDetails.Count == 0 ? 0 : 21 + bankDetails.Count * 11;
+                : 22 + Wrap(notes, Right - Left - 14, _small).Count * lineHeight;
+            var bankHeight = bankDetails.Count == 0 ? 0 : 21 + bankDetails.Count * lineHeight;
             var height = Math.Max(76, notesHeight + bankHeight + 12);
             if (_document.PageCount == 1)
             {
-                height = Math.Max(height, _paymentSummary == null ? 151 : 134);
+                height = Math.Max(height, UsesWordDocumentLayout ? 159 : _paymentSummary == null ? 151 : 134);
             }
-            if (_y + height + 112 > PageBottom)
+            var summaryReserve = UsesWordDocumentLayout ? 108 : 112;
+            if (_y + height + summaryReserve > ContentBottom)
             {
                 AddContinuationPage(false);
             }
@@ -568,13 +668,13 @@ namespace SalesInvoiceService.API.Services
             var line = _y + 9;
             if (!string.IsNullOrWhiteSpace(notes))
             {
-                Text("Note:", 27, line, 280, 11, _strong);
-                line = DrawWrapped(notes, 27, line + 12, Right - Left - 14, _small) + 8;
+                Text("Note:", 27, line, 280, lineHeight, _strong);
+                line = DrawWrapped(notes, 27, line + (UsesWordDocumentLayout ? 16 : 12), Right - Left - 14, _small) + 8;
             }
             if (bankDetails.Count > 0)
             {
-                Text("Bank Details for Wire Transfers:", 27, line, 330, 11, _strong);
-                line += 14;
+                Text("Bank Details for Wire Transfers:", 27, line, 330, lineHeight, _strong);
+                line += lineHeight + 3;
                 foreach (var (label, value) in bankDetails)
                 {
                     line = DrawWrapped($"{label}: {value}", 27, line, Right - Left - 14, _small);
@@ -585,16 +685,11 @@ namespace SalesInvoiceService.API.Services
 
         private void DrawBottom()
         {
-            _y += 18;
-            var issuer = _invoice.Issuer!;
+            _y += UsesWordDocumentLayout ? 22 : 18;
             var leftHeight = 4.0;
             if (!string.IsNullOrWhiteSpace(_invoice.AdditionalTerms))
             {
-                leftHeight += 18 + Wrap(_invoice.AdditionalTerms, 270, _small).Count * 11;
-            }
-            if (!string.IsNullOrWhiteSpace(issuer.TaxRegistrationNumber))
-            {
-                leftHeight += 13;
+                leftHeight += 18 + Wrap(_invoice.AdditionalTerms, 270, _small).Count * (UsesWordDocumentLayout ? 14 : 11);
             }
             if (!string.IsNullOrWhiteSpace(_invoice.PreferredPaymentMode))
             {
@@ -603,9 +698,9 @@ namespace SalesInvoiceService.API.Services
             var totalRows = 2 + (_invoice.DiscountTotal > 0 ? 1 : 0) +
                 (_invoice.TaxTotal > 0 ? 1 : 0) +
                 (_paymentSummary == null ? 0 : 3);
-            var totalsHeight = Math.Max(97, 15 + totalRows * 15 + 20);
+            var totalsHeight = Math.Max(UsesWordDocumentLayout ? 86 : 97, 15 + totalRows * 15 + 20);
             var sectionHeight = Math.Max(leftHeight, totalsHeight);
-            if (_y + sectionHeight > PageBottom)
+            if (_y + sectionHeight > ContentBottom)
             {
                 AddContinuationPage(false);
             }
@@ -613,20 +708,15 @@ namespace SalesInvoiceService.API.Services
             var leftLine = _y + 4;
             if (!string.IsNullOrWhiteSpace(_invoice.AdditionalTerms))
             {
-                Text(_isEstimate ? "Terms & Conditions:" : "Invoice Notes:", Left, leftLine, 250, 12, _strong);
-                leftLine = DrawWrapped(_invoice.AdditionalTerms, Left, leftLine + 13, 270, _small) + 5;
-            }
-            if (!string.IsNullOrWhiteSpace(issuer.TaxRegistrationNumber))
-            {
-                Text($"{TaxLabel()}: {issuer.TaxRegistrationNumber}", Left, leftLine, 270, 11, _small);
-                leftLine += 13;
+                Text(_isEstimate ? "Terms & Conditions:" : "Invoice Notes:", Left, leftLine, 250, 14, UsesWordDocumentLayout ? _small : _strong);
+                leftLine = DrawWrapped(_invoice.AdditionalTerms, Left, leftLine + (UsesWordDocumentLayout ? 15 : 13), 270, _small) + 5;
             }
             if (!string.IsNullOrWhiteSpace(_invoice.PreferredPaymentMode))
             {
                 Text($"Preferred payment mode: {_invoice.PreferredPaymentMode}", Left, leftLine, 270, 11, _small);
             }
 
-            var totalsX = 309.0;
+            var totalsX = UsesWordDocumentLayout ? 302.0 : 309.0;
             var totalsWidth = Right - totalsX;
             _graphics.DrawRectangle(_gray, totalsX, _y, totalsWidth, totalsHeight);
             var lineY = _y + 11;
@@ -649,11 +739,11 @@ namespace SalesInvoiceService.API.Services
             else
             {
                 lineY += 7;
-                TotalRow("Total", _invoice.GrandTotal, totalsX, lineY, totalsWidth);
+                TotalRow("Total Amount", _invoice.GrandTotal, totalsX, lineY, totalsWidth);
                 lineY += 17;
-                TotalRow("This payment", _paymentSummary.PaymentAmount, totalsX, lineY, totalsWidth);
+                TotalRow("Current Payment", _paymentSummary.PaymentAmount, totalsX, lineY, totalsWidth);
                 lineY += 17;
-                TotalRow("Paid to date", _paymentSummary.PaidAmount, totalsX, lineY, totalsWidth);
+                TotalRow("Total Received", _paymentSummary.PaidAmount, totalsX, lineY, totalsWidth);
                 TotalRow("Balance due", _paymentSummary.BalanceDue, totalsX, _y + totalsHeight - 24, totalsWidth);
             }
             _y += sectionHeight;
@@ -661,14 +751,16 @@ namespace SalesInvoiceService.API.Services
 
         private void TotalRow(string label, decimal value, double x, double y, double width)
         {
-            var font = label == "Total" || label == "Total Credit" || label == "Balance due" ? _strong : _small;
+            var font = UsesWordDocumentLayout
+                ? _body
+                : label == "Total" || label == "Total Credit" || label == "Balance due" ? _strong : _small;
             Text(label, x + 9, y, 100, 12, font);
             RightText(Money(value), x + 110, y, width - 119, font);
         }
 
         private void DrawFooter()
         {
-            var y = Math.Max(784, _y + 14);
+            var y = Math.Max(UsesWordDocumentLayout ? 808 : 784, _y + 14);
             if (y > 810)
             {
                 AddContinuationPage(false);
@@ -677,11 +769,49 @@ namespace SalesInvoiceService.API.Services
             _graphics.DrawLine(new XPen(XColor.FromArgb(65, 73, 155), 1), 70, y, 525, y);
             _graphics.DrawLine(new XPen(XColor.FromArgb(49, 191, 226), 1), 70, y + 3, 525, y + 3);
             var issuer = _invoice.Issuer!;
-            var contact = string.Join(
+            if (UsesWordDocumentLayout)
+            {
+                var contacts = new[] { (Value: issuer.Phone ?? "", Phone: true), (Value: issuer.Email ?? "", Phone: false) }
+                    .Where(contact => !string.IsNullOrWhiteSpace(contact.Value))
+                    .ToList();
+                var contactWidth = contacts.Sum(contact => _graphics.MeasureString(contact.Value, _strong).Width + 17);
+                contactWidth += Math.Max(0, contacts.Count - 1) * 24;
+                var contactX = (595 - contactWidth) / 2;
+                var iconPen = new XPen(XColors.Black, 1);
+
+                foreach (var contact in contacts)
+                {
+                    if (contact.Phone)
+                    {
+                        var handset = new XGraphicsPath();
+                        handset.AddLines(new[]
+                        {
+                            new XPoint(contactX + 2, y + 13),
+                            new XPoint(contactX + 1, y + 16),
+                            new XPoint(contactX + 3, y + 20),
+                            new XPoint(contactX + 7, y + 23),
+                            new XPoint(contactX + 10, y + 22)
+                        });
+                        _graphics.DrawPath(new XPen(XColors.Black, 2), handset);
+                    }
+                    else
+                    {
+                        _graphics.DrawRectangle(iconPen, contactX, y + 14, 11, 8);
+                        _graphics.DrawLine(iconPen, contactX, y + 14, contactX + 5.5, y + 18);
+                        _graphics.DrawLine(iconPen, contactX + 5.5, y + 18, contactX + 11, y + 14);
+                    }
+
+                    Text(contact.Value, contactX + 17, y + 12, 300, 14, _strong);
+                    contactX += _graphics.MeasureString(contact.Value, _strong).Width + 41;
+                }
+
+                return;
+            }
+            var footerContact = string.Join(
                 "     ",
                 new[] { issuer.Phone, issuer.Email }
                     .Where(value => !string.IsNullOrWhiteSpace(value)));
-            CenterText(contact, 70, y + 12, 455, _small);
+            CenterText(footerContact, 70, y + 12, 455, _small);
         }
 
         private string TaxLabel()
@@ -713,7 +843,40 @@ namespace SalesInvoiceService.API.Services
 
         private static string Date(DateOnly date)
         {
-            return date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            return date.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture);
+        }
+
+        private double DrawDocumentNumber(string number, double x, double y, double width)
+        {
+            var measuredWidth = _graphics.MeasureString(number, _small).Width;
+            if (measuredWidth <= width)
+            {
+                Text(number, x, y, width, 14, _small);
+                return y + (UsesWordDocumentLayout ? 14 : 11);
+            }
+
+            var fittedSize = _small.Size * width / measuredWidth;
+            if (fittedSize >= 7)
+            {
+                var fittedFont = new XFont("InvoiceVera", fittedSize, XFontStyleEx.Regular);
+                Text(number, x, y, width, 14, fittedFont);
+                return y + (UsesWordDocumentLayout ? 14 : 11);
+            }
+
+            var line = string.Empty;
+            var lineHeight = UsesWordDocumentLayout ? 14d : 11d;
+            foreach (var character in number)
+            {
+                if (line.Length > 0 && _graphics.MeasureString(line + character, _small).Width > width)
+                {
+                    Text(line, x, y, width, lineHeight, _small);
+                    y += lineHeight;
+                    line = string.Empty;
+                }
+                line += character;
+            }
+            Text(line, x, y, width, lineHeight, _small);
+            return y + lineHeight;
         }
 
         private void Text(
@@ -758,6 +921,10 @@ namespace SalesInvoiceService.API.Services
             XBrush? brush = null,
             double lineHeight = 11)
         {
+            if (UsesWordDocumentLayout && lineHeight == 11)
+            {
+                lineHeight = 14;
+            }
             foreach (var line in Wrap(value, width, font))
             {
                 Text(line, x, y, width, lineHeight, font, brush);

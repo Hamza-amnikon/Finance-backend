@@ -29,6 +29,9 @@ namespace ExpenseService.API.Models
         public DateOnly? ApprovedDate { get; set; }
         public DateOnly? PaidDate { get; set; }
         [MaxLength(200)] public string PaymentReference { get; set; } = "";
+
+        [MaxLength(50)]
+        public string PaymentMode { get; set; } = "";
         public int? ExpenseAccountId { get; set; }
         public int? PayableAccountId { get; set; }
         public int? PaymentAccountId { get; set; }

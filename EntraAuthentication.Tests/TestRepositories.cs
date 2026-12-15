@@ -9,6 +9,8 @@ sealed class TestUserRepository(User user) : IUserRepository
 
     public Func<CancellationToken, Task<User?>>? LookupOverride { get; set; }
 
+    public TestRoleRepository RoleRepository { get; set; } = null!;
+
     public Task<User?> GetByMicrosoftIdentityAsync(
         Guid tenantId,
         Guid objectId,
@@ -23,6 +25,38 @@ sealed class TestUserRepository(User user) : IUserRepository
         return Task.FromResult(Exists && tenantId == User.TenantId && objectId == User.ObjectId
             ? User
             : null);
+    }
+
+    public async Task<ApprovedUserIdentity?> GetApprovedIdentityAsync(
+        Guid tenantId,
+        Guid objectId,
+        CancellationToken cancellationToken)
+    {
+        var approvedUser = await GetByMicrosoftIdentityAsync(
+            tenantId,
+            objectId,
+            cancellationToken);
+
+        if (approvedUser == null || !approvedUser.IsActive)
+        {
+            return null;
+        }
+
+        var approvedRole = await RoleRepository.GetByIdAsync(
+            approvedUser.RoleId,
+            cancellationToken);
+
+        if (approvedRole == null || approvedRole.Status != RoleStatus.Active)
+        {
+            return null;
+        }
+
+        return new ApprovedUserIdentity(
+            approvedUser.UserId,
+            approvedUser.Name,
+            approvedUser.Email,
+            approvedRole.RoleId,
+            approvedRole.Role);
     }
 
     public Task<List<User>> GetAllAsync(CancellationToken cancellationToken)

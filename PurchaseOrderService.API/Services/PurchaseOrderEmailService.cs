@@ -9,14 +9,17 @@ namespace PurchaseOrderService.API.Services
     public sealed class PurchaseOrderEmailService
     {
         private readonly IConfiguration _configuration;
+        private readonly IHostEnvironment _environment;
         private readonly PurchaseOrderPdfRenderer _pdfRenderer;
         private readonly ILogger<PurchaseOrderEmailService> _logger;
 
         public PurchaseOrderEmailService(
             IConfiguration configuration,
+            IHostEnvironment environment,
             ILogger<PurchaseOrderEmailService> logger)
         {
             _configuration = configuration;
+            _environment = environment;
             _pdfRenderer = new PurchaseOrderPdfRenderer();
             _logger = logger;
         }
@@ -31,6 +34,12 @@ namespace PurchaseOrderService.API.Services
             var host = _configuration["InvoiceEmail:Host"];
             var userName = _configuration["InvoiceEmail:UserName"];
             var password = _configuration["InvoiceEmail:Password"];
+            if (string.IsNullOrWhiteSpace(password) && _environment.IsDevelopment())
+            {
+                password = new ConfigurationBuilder()
+                    .AddUserSecrets<PurchaseOrderEmailService>(optional: true)
+                    .Build()["InvoiceEmail:Password"];
+            }
             var fromAddress = _configuration["InvoiceEmail:FromAddress"];
             var port = _configuration.GetValue<int?>("InvoiceEmail:Port") ?? 587;
 

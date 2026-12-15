@@ -51,6 +51,11 @@ namespace ExpenseService.API.DTOs
 
         [MaxLength(200)]
         public string PaymentReference { get; set; } = "";
+
+        [MaxLength(50)]
+        [RegularExpression("^(Cash|Cheque|NEFT/RTGS/IMPS)?$",
+            ErrorMessage = "Select Cash, Cheque or NEFT/RTGS/IMPS.")]
+        public string PaymentMode { get; set; } = "";
         public int? ExpenseAccountId { get; set; }
         public int? PayableAccountId { get; set; }
         public int? PaymentAccountId { get; set; }

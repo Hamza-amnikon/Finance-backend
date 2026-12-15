@@ -389,6 +389,14 @@ sealed class TestUserRepository : IUserRepository
             user.TenantId == tenantId && user.ObjectId == objectId));
     }
 
+    public Task<ApprovedUserIdentity?> GetApprovedIdentityAsync(
+        Guid tenantId,
+        Guid objectId,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
     public void Add(User user)
     {
         Users.Add(user);

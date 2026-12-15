@@ -40,6 +40,7 @@ var users = new TestUserRepository(new User
     IsActive = true
 });
 var roles = new TestRoleRepository();
+users.RoleRepository = roles;
 var pagePermissions = new TestPagePermissionService();
 using var meritRsa = RSA.Create(2048);
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions

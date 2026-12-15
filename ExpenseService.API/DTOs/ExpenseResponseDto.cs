@@ -41,6 +41,8 @@ namespace ExpenseService.API.DTOs
 
         public string Reference { get; set; } = "";
 
+        public string PaymentMode { get; set; } = "";
+
         public string VoidReason { get; set; } = "";
 
         public byte[] RowVersion { get; set; } = [];

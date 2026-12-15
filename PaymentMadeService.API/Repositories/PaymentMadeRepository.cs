@@ -187,6 +187,27 @@ namespace PaymentMadeService.API.Repositories
                     "Select an active vendor and payment mode.");
             }
 
+            if (payment.BankAccountId.HasValue)
+            {
+                var bank = await Services.BillPayingBankResolver.ResolveAsync(
+                    _context, bill.Branch, cancellationToken);
+                if (bank.Id != payment.BankAccountId.Value ||
+                    !string.Equals(bank.Currency, payment.BankCurrency, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException(
+                        "The paying bank must match the bill billing branch. Refresh the payment form.");
+                }
+
+                if (!payment.BankAmount.HasValue || payment.BankAmount <= 0 ||
+                    bank.CurrencyDecimalPlaces < 0 || bank.CurrencyDecimalPlaces > 4 ||
+                    decimal.Round(payment.BankAmount.Value, bank.CurrencyDecimalPlaces) != payment.BankAmount.Value ||
+                    (string.Equals(bank.Currency, payment.Currency, StringComparison.OrdinalIgnoreCase) &&
+                        payment.BankAmount.Value != payment.Amount))
+                {
+                    throw new ArgumentException("Enter a valid bank debit using the paying bank currency's precision.");
+                }
+            }
+
             var paid = await _context.PaymentsMade
                 .Where(row =>
                     row.BillId == bill.Id &&
@@ -203,30 +224,8 @@ namespace PaymentMadeService.API.Repositories
                     "Payment exceeds the current outstanding balance. Refresh the bill and try again.");
             }
 
-            var period = payment.PaymentDate.ToString(
-                "yyyyMM",
-                CultureInfo.InvariantCulture);
-
-            var counter = await _context.NumberCounters.LockForUpdate(
-                    _context,
-                    "PeriodKey",
-                    period)
-                .SingleOrDefaultAsync(cancellationToken);
-
-            if (counter == null)
-            {
-                counter = new PaymentMadeNumberCounter
-                {
-                    PeriodKey = period
-                };
-
-                _context.NumberCounters.Add(counter);
-            }
-
-            counter.LastNumber = checked(counter.LastNumber + 1);
-
-            payment.PaymentNumber =
-                $"PM/{payment.PaymentDate.Year:D4}/{payment.PaymentDate.Month:D3}/{counter.LastNumber:D3}";
+            payment.PaymentNumber = await DocumentNumbering.NextAsync(
+                _context, "PMT", bill.Branch, payment.PaymentDate, cancellationToken);
 
             _context.PaymentsMade.Add(payment);
 

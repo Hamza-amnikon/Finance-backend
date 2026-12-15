@@ -148,6 +148,16 @@ namespace SalesInvoiceService.API.Repositories
                         ? term[4..]
                         : term;
 
+                string? invoicePrefix = null;
+                var separator = numberText.LastIndexOf('-');
+
+                if (term.StartsWith("PAY-", StringComparison.OrdinalIgnoreCase) &&
+                    separator > 0)
+                {
+                    invoicePrefix = numberText[..separator] + "-";
+                    numberText = numberText[(separator + 1)..];
+                }
+
                 var paymentId = int.TryParse(
                     numberText,
                     out var parsedId)
@@ -155,7 +165,11 @@ namespace SalesInvoiceService.API.Repositories
                         : -1;
 
                 query = query.Where(payment =>
-                    payment.Id == paymentId ||
+                    (payment.PaymentNumber != null && payment.PaymentNumber.Contains(term)) ||
+                    (payment.Id == paymentId &&
+                        (invoicePrefix == null ||
+                            (payment.PaymentNumber == null && payment.SalesInvoice.InvoiceNumber != null &&
+                                payment.SalesInvoice.InvoiceNumber.StartsWith(invoicePrefix)))) ||
                     (payment.SalesInvoice.InvoiceNumber != null &&
                         payment.SalesInvoice.InvoiceNumber.Contains(term)) ||
                     payment.SalesInvoice.ClientName.Contains(term) ||
@@ -299,6 +313,14 @@ namespace SalesInvoiceService.API.Repositories
 
             if (payment.BankAccountId.HasValue)
             {
+                var receivingBank = await Services.InvoiceReceivingBankResolver.ResolveAsync(
+                    _context, invoice.Branch, cancellationToken);
+                if (payment.BankAccountId.Value != receivingBank.Id)
+                {
+                    throw new ArgumentException(
+                        "The receiving bank must match the invoice billing branch. Refresh the payment form.");
+                }
+
                 var bankCurrency = await _context.Database
                     .SqlQuery<string>($"SELECT [Currency] AS [Value] FROM [expenses].[BankAccounts] WHERE [Id] = {payment.BankAccountId.Value}")
                     .SingleOrDefaultAsync(cancellationToken);
@@ -310,16 +332,9 @@ namespace SalesInvoiceService.API.Repositories
                         "Select a valid bank account and its matching currency.");
                 }
 
-                var bankName = await _context.Database
-                    .SqlQuery<string>(
-                        $"""
-                        SELECT COALESCE(NULLIF(LTRIM(RTRIM([BankName])), ''), [Name]) AS [Value]
-                        FROM [expenses].[BankAccounts]
-                        WHERE [Id] = {payment.BankAccountId.Value}
-                        """)
-                    .SingleOrDefaultAsync(cancellationToken);
-
-                payment.BankAccountName = bankName?.Trim();
+                payment.BankAccountName = string.IsNullOrWhiteSpace(receivingBank.BankName)
+                    ? receivingBank.Name
+                    : receivingBank.BankName;
 
                 if (string.Equals(bankCurrency.Trim(), invoice.Currency.Trim(), StringComparison.OrdinalIgnoreCase) &&
                     (!payment.BankAmount.HasValue || payment.BankChargeAmount < 0 ||
@@ -378,6 +393,8 @@ namespace SalesInvoiceService.API.Repositories
 
             payment.CreatedDate = DateTime.UtcNow;
             payment.SalesInvoice = invoice;
+            payment.PaymentNumber = await DocumentNumbering.NextAsync(
+                _context, "PAY", invoice.Branch, payment.PaymentDate, cancellationToken);
 
             _context.SalesInvoicePayments.Add(payment);
 

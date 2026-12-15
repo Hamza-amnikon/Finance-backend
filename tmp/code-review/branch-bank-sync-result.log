@@ -1,0 +1,5 @@
+SYNC: Dubai, bankId=1, bankName='', holderConfigured=True, currency=AED, ledger=333, accountNumberChanges=True
+SYNC: Turbhe, bankId=2, bankName='Axis', holderConfigured=True, currency=INR, ledger=378, accountNumberChanges=True
+COMMITTED: branch bank details synchronized; ledger links, currencies and balances preserved.
+VERIFIED: Dubai, invoiceBank=1, billBank=1, displayed bank details match Billing Branch Settings.
+VERIFIED: Turbhe, invoiceBank=2, billBank=2, displayed bank details match Billing Branch Settings.

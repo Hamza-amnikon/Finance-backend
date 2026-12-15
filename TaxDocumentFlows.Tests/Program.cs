@@ -26,6 +26,64 @@ if (args.Contains("--posting-checks-only"))
     return;
 }
 
+if (args.Contains("--paying-bank-checks"))
+{
+    await BillPayingBankChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--receiving-bank-checks"))
+{
+    await InvoiceReceivingBankChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--invoice-contact-checks"))
+{
+    await InvoiceClientContactChecks.RunAsync();
+    InvoiceContactPdfChecks.Run();
+    return;
+}
+
+if (args.Contains("--estimate-contact-checks"))
+{
+    await EstimateClientContactChecks.RunAsync();
+    InvoiceContactPdfChecks.Run(isEstimate: true);
+    return;
+}
+
+if (args.Contains("--credit-note-contact-checks"))
+{
+    await InvoiceClientContactChecks.RunAsync();
+    InvoiceContactPdfChecks.Run(isCreditNote: true);
+    return;
+}
+
+if (args.Contains("--receipt-contact-checks"))
+{
+    await InvoiceClientContactChecks.RunAsync();
+    InvoiceContactPdfChecks.Run(isReceipt: true);
+    return;
+}
+
+if (args.Contains("--purchase-order-contact-checks"))
+{
+    await PurchaseOrderVendorContactChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--bill-contact-checks"))
+{
+    await BillVendorContactChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--vendor-credit-contact-checks"))
+{
+    await VendorCreditContactChecks.RunAsync();
+    return;
+}
+
 var database = "TaxFlowTests_" + Guid.NewGuid().ToString("N");
 var connection = $@"Server=(localdb)\MSSQLLocalDB;Database={database};Trusted_Connection=True;TrustServerCertificate=True";
 await using var invoices = new SalesInvoiceDbContext(new DbContextOptionsBuilder<SalesInvoiceDbContext>().UseSqlServer(connection).Options);
@@ -87,8 +145,9 @@ try
         (3,2,3,'IGST-TEST','Illustrative inter',5,'[{{"Name":"IGST","Rate":5}}]','2020-01-01','2099-12-31',1);
         CREATE TABLE purchases.VendorMaster(Id uniqueidentifier PRIMARY KEY,Name nvarchar(200),CompanyName nvarchar(200),
             Address nvarchar(200),City nvarchar(100),State nvarchar(100),Country nvarchar(100),PostalCode nvarchar(20),
-            Branch nvarchar(20),Currency nvarchar(3),PaymentTerms nvarchar(200),IsActive bit);
-        INSERT INTO purchases.VendorMaster VALUES('11111111-1111-1111-1111-111111111111','Test vendor','','','','','','','Dubai','USD','',1);
+            Branch nvarchar(20),Currency nvarchar(3),PaymentTerms nvarchar(200),IsActive bit,
+            ContactPerson nvarchar(200),Phone nvarchar(25),Email nvarchar(254));
+        INSERT INTO purchases.VendorMaster VALUES('11111111-1111-1111-1111-111111111111','Test vendor','','','','','','','Dubai','USD','',1,'','',NULL);
         """);
     invoices.BranchMasters.AddRange(
         new I.BranchMaster { Name = "Dubai", CountryCode = "AE", AccountingCompanyId = 1, IsActive = true },
@@ -102,6 +161,63 @@ try
     var estimateService = new ES.SalesEstimateService(new SalesEstimateService.API.Repositories.SalesEstimateRepository(estimates),
         client, currency, new ES.SalesEstimateCalculator(), estimateTax);
     var invoiceTax = new IS.InvoiceTaxSettingsService(invoices);
+    var directInvoiceService = new IS.SalesInvoiceService(
+        new SalesInvoiceService.API.Repositories.SalesInvoiceRepository(invoices),
+        client,
+        currency,
+        new IS.SalesInvoiceCalculator(),
+        new PaymentModeStub(),
+        null!,
+        null!,
+        null!,
+        invoiceTax);
+    var directInvoice = await directInvoiceService.CreateAsync(new ID.CreateSalesInvoiceDto
+    {
+        ClientId = client.Id,
+        Branch = client.Branch,
+        Currency = "USD",
+        InvoiceDate = date,
+        DueDate = date,
+        Items = [new ID.SalesInvoiceItemRequestDto
+        {
+            ServiceName = "Contact snapshot test",
+            Unit = I.ServiceUnit.FixedFee,
+            Quantity = 1,
+            UnitPrice = 100
+        }]
+    }, default);
+    Check(directInvoice.ContactPerson == "Primary contact",
+        "Direct invoices copy and trim the client's separate contact person");
+    client.ContactPerson = "Replacement contact";
+    Check((await invoices.SalesInvoices.AsNoTracking().SingleAsync(row => row.Id == directInvoice.Id)).ContactPerson == "Primary contact",
+        "Saved invoice contacts remain unchanged after the client's contact changes");
+    var creditSource = await invoices.SalesInvoices.Include(row => row.Items)
+        .SingleAsync(row => row.Id == directInvoice.Id);
+    creditSource.Status = I.SalesInvoiceStatus.Issued;
+    creditSource.InvoiceNumber = "CONTACT-SNAPSHOT-001";
+    await invoices.SaveChangesAsync();
+    var creditCalculator = new IS.SalesCreditNoteCalculator();
+    var creditService = new IS.SalesCreditNoteService(
+        new SalesInvoiceService.API.Repositories.SalesCreditNoteRepository(invoices, creditCalculator),
+        creditCalculator,
+        new SalesInvoiceService.API.Repositories.CurrencyRepository(invoices),
+        null!,
+        null!);
+    var creditPreview = await creditService.PreviewAsync(new ID.CreateSalesCreditNoteDto
+    {
+        RequestId = Guid.NewGuid(),
+        SalesInvoiceId = directInvoice.Id,
+        CreditNoteDate = date,
+        Reason = "Contact snapshot check",
+        Items = [new ID.SalesCreditNoteItemRequestDto
+        {
+            SalesInvoiceItemId = creditSource.Items.Single().Id,
+            CreditAmount = 20
+        }]
+    }, default);
+    Check(creditPreview.ContactPerson == "Primary contact" && creditPreview.GrandTotal == 20,
+        "Credit notes return the invoice's saved contact while retaining amount-adjustment calculations");
+    client.ContactPerson = "  Primary contact  ";
     var converter = new IS.InvoiceEstimateConversionService(invoices, new EstimateStub(estimateService), client,
         currency, new IS.SalesInvoiceCalculator(), new PaymentModeStub(), invoiceTax);
     var choices = await estimateTax.ChoicesAsync("Dubai", date, default);
@@ -139,12 +255,38 @@ try
     stale.Items[0].TaxSettingRowVersion = "stale";
     await Reject(() => estimateService.PreviewAsync(stale, default), "Estimate rejects stale tax selections");
     var estimate = await estimateService.CreateAsync(estimateRequest, default);
+    Check(estimate.ContactPerson == "Primary contact",
+        "Estimates save the client's separate contact person");
+    client.ContactPerson = "Changed after estimate creation";
+    Check((await estimateService.GetByIdAsync(estimate.Id, default))?.ContactPerson == "Primary contact",
+        "Saved estimate contacts remain unchanged after client edits");
+
+    var legacyContactEstimate = new E.SalesEstimate
+    {
+        ClientId = client.Id,
+        ClientName = "Legacy client name",
+        Branch = client.Branch,
+        Currency = "USD",
+        EstimateDate = date,
+        ValidUntil = date
+    };
+    estimates.SalesEstimates.Add(legacyContactEstimate);
+    await estimates.SaveChangesAsync();
+    Check((await estimateService.GetByIdAsync(legacyContactEstimate.Id, default))?.ContactPerson == client.ContactPerson,
+        "Older estimates load the current client contact without displaying the client name as a contact");
+    legacyContactEstimate.ContactPerson = string.Empty;
+    await estimates.SaveChangesAsync();
+    Check((await estimateService.GetByIdAsync(legacyContactEstimate.Id, default))?.ContactPerson == client.ContactPerson,
+        "Blank estimate contacts also load the saved client contact");
     Check(estimate.UsesTaxSettings && estimate.Items[0].TaxSettingId == 1, "Estimate save returns its selected setting");
     var sent = (await estimateService.MarkAsSentAsync(estimate.Id, new ED.SalesEstimateActionDto { RowVersion = estimate.RowVersion }, default))!;
     var accepted = (await estimateService.AcceptAsync(sent.Id, new ED.SalesEstimateActionDto { RowVersion = sent.RowVersion }, default))!;
     Check(accepted.Status == E.SalesEstimateStatus.Accepted, "Configured estimate can be sent and accepted");
     var conversion = new ID.CreateInvoiceFromEstimateDto { EstimateId = accepted.Id, RowVersion = accepted.RowVersion, InvoiceDate = date, DueDate = date.AddDays(1) };
     var invoice = await converter.CreateAsync(conversion, default);
+    Check(invoice.ContactPerson == "Primary contact",
+        "Estimate conversion preserves its saved contact even when the client contact changes");
+    client.ContactPerson = "  Primary contact  ";
     Check(invoice.UsesTaxSettings && invoice.TaxTreatment == I.SalesInvoiceTaxTreatment.UaeVat && invoice.GrandTotal == 1050,
         "Estimate conversion carries the tax treatment and amount to the invoice");
     Check(invoice.Items[0].TaxSettingSnapshotJson == estimate.Items[0].TaxSettingSnapshotJson,
@@ -155,6 +297,12 @@ try
     accepted = (await estimateService.AcceptAsync(sent.Id, new ED.SalesEstimateActionDto { RowVersion = sent.RowVersion }, default))!;
     var noTaxInvoice = await converter.CreateAsync(new ID.CreateInvoiceFromEstimateDto { EstimateId = accepted.Id, RowVersion = accepted.RowVersion, InvoiceDate = date, DueDate = date }, default);
     Check(noTaxInvoice.TaxTotal == 0 && noTaxInvoice.GrandTotal == 1000, "No-tax estimate converts without adding tax");
+
+    if (args.Contains("--contact-checks-only"))
+    {
+        Console.WriteLine("All client contact invoice snapshot and conversion checks passed.");
+        return;
+    }
 
     var orderTax = new PS.PurchaseOrderTaxSettingsService(orders);
     var orderService = new PS.PurchaseOrderService(orders, new PurchaseOrderService.API.Repositories.PurchaseOrderRepository(orders),
@@ -457,14 +605,15 @@ finally
 sealed class ClientStub : ES.IClientApiService, IS.IClientApiService
 {
     public string Branch { get; set; } = "Dubai";
+    public string ContactPerson { get; set; } = "  Primary contact  ";
     public Guid Id { get; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
     Task<ED.EstimateClientDto?> ES.IClientApiService.GetByIdAsync(Guid id, CancellationToken token)
     {
-        return Task.FromResult<ED.EstimateClientDto?>(new ED.EstimateClientDto { Id = id, Name = "Test client", Branch = Branch, Currency = "USD", IsActive = true });
+        return Task.FromResult<ED.EstimateClientDto?>(new ED.EstimateClientDto { Id = id, Name = "Test client", ContactPerson = ContactPerson, Branch = Branch, Currency = "USD", IsActive = true });
     }
     Task<ID.InvoiceClientDto?> IS.IClientApiService.GetByIdAsync(Guid id, CancellationToken token)
     {
-        return Task.FromResult<ID.InvoiceClientDto?>(new ID.InvoiceClientDto { Id = id, Name = "Test client", Branch = Branch, Currency = "USD", IsActive = true });
+        return Task.FromResult<ID.InvoiceClientDto?>(new ID.InvoiceClientDto { Id = id, Name = "Test client", ContactPerson = ContactPerson, Branch = Branch, Currency = "USD", IsActive = true });
     }
 }
 sealed class CurrencyStub : ES.ICurrencyApiService, IS.ICurrencyService

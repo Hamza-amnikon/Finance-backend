@@ -51,6 +51,11 @@ namespace ExpenseService.API.DTOs
         [MaxLength(160)]
         public string Reference { get; set; } = "";
 
+        [MaxLength(50)]
+        [RegularExpression("^(Cash|Cheque|NEFT/RTGS/IMPS)?$",
+            ErrorMessage = "Select Cash, Cheque or NEFT/RTGS/IMPS.")]
+        public string PaymentMode { get; set; } = "";
+
         public byte[]? RowVersion { get; set; }
     }
 

@@ -203,7 +203,7 @@ namespace BankingService.API.Services
                     CONCAT('EXP-', FORMAT(e.[Id], '000000')) AS [PaymentNumber],
                     e.[Supplier] AS [PartyName],
                     CAST(NULL AS uniqueidentifier) AS [PartyId],
-                    '' AS [Branch], e.[Currency], e.[Amount], '' AS [PaymentMode],
+                    '' AS [Branch], e.[Currency], e.[Amount], e.[PaymentMode],
                     CAST(NULL AS int) AS [BillId],
                     CAST(NULL AS int) AS [SalesInvoiceId], e.[BankAccountId],
                     CAST(NULL AS decimal(18,4)) AS [BankAmount],
@@ -221,7 +221,7 @@ namespace BankingService.API.Services
 
             return (await _context.Database.SqlQuery<PaymentBankingSource>($"""
                 SELECT 'Received' AS [Source], p.[Id], p.[RequestId],
-                CONCAT('PAY-',FORMAT(p.[Id],'000000')) AS [PaymentNumber],
+                COALESCE(p.[PaymentNumber], CONCAT('PAY-',FORMAT(p.[Id],'000000'))) AS [PaymentNumber],
                 i.[ClientName] AS [PartyName], i.[ClientId] AS [PartyId],
                 i.[Branch], p.[Currency], p.[Amount],
                 CAST(NULL AS int) AS [BillId],
@@ -279,7 +279,8 @@ namespace BankingService.API.Services
                 link.State = "Cancelled";
                 link.Message = "Payment voided before a bank entry was created.";
             }
-            else if (Contains(_options.CashModes, payment.PaymentMode))
+            else if (payment.Source != "Expense" && Contains(_options.CashModes, payment.PaymentMode) &&
+                !((payment.Source == "Received" || payment.Source == "Made") && payment.BankAccountId.HasValue))
             {
                 link.State = "NoBank";
                 link.Message = "Cash payment: no bank transaction.";
@@ -474,10 +475,11 @@ namespace BankingService.API.Services
                         expenseAccount.Id,
                         payment.PaymentDate,
                         cancellationToken);
-                var expenseStatus = closedExpensePeriod ? "Draft" : "Posted";
+                var expenseCheque = Contains(_options.DraftModes, payment.PaymentMode);
+                var expenseStatus = closedExpensePeriod || expenseCheque ? "Draft" : "Posted";
                 var expenseMessage = closedExpensePeriod
                     ? "Expense date is in a completed bank reconciliation. Review the transaction date before posting."
-                    : "";
+                    : expenseCheque ? "Awaiting cheque clearance. Confirm the bank movement before posting." : "";
                 var expenseEntry = NewEntry(
                     payment,
                     expenseAccount,
@@ -498,7 +500,9 @@ namespace BankingService.API.Services
                     payment.PaymentMode) &&
                 !Contains(
                     _options.PostedModes,
-                    payment.PaymentMode))
+                    payment.PaymentMode) &&
+                !((payment.Source == "Received" || payment.Source == "Made") && payment.BankAccountId.HasValue &&
+                    Contains(_options.CashModes, payment.PaymentMode)))
             {
                 link.Message = "Configure banking behavior for payment mode " + payment.PaymentMode + ".";
                 return;

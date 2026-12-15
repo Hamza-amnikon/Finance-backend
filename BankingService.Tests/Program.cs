@@ -139,6 +139,7 @@ try
             ClientName nvarchar(200), Branch nvarchar(20));
         CREATE TABLE sales.SalesInvoicePayments (
             Id int PRIMARY KEY, SalesInvoiceId int, RequestId uniqueidentifier NOT NULL, PaymentDate date NOT NULL,
+            PaymentNumber nvarchar(50) NULL,
             Amount decimal(18,4) NOT NULL, Currency nvarchar(3) NOT NULL, PaymentMode nvarchar(50) NOT NULL,
             Reference nvarchar(200) NOT NULL, CreatedDate datetime2 NOT NULL,
             VoidedDate datetime2 NULL, Status nvarchar(20) NOT NULL,
@@ -149,7 +150,7 @@ try
             Id int PRIMARY KEY, RequestId uniqueidentifier NOT NULL, CompanyId int NOT NULL, BankAccountId int NULL,
             Supplier nvarchar(160) NOT NULL, Currency nvarchar(3) NOT NULL, Amount decimal(18,4) NOT NULL,
             Reference nvarchar(160) NOT NULL, Date date NOT NULL, CreatedDate datetime2 NOT NULL,
-            ModifiedDate datetime2 NULL, Status nvarchar(20) NOT NULL);
+            ModifiedDate datetime2 NULL, Status nvarchar(20) NOT NULL, PaymentMode nvarchar(50) NOT NULL DEFAULT '');
         INSERT INTO sales.SalesInvoices VALUES
             (1,'00000000-0000-0000-0000-000000000001','Customer','Dubai');
         """);
@@ -222,10 +223,11 @@ try
     var customerRequest = Guid.NewGuid();
     var now = clock.GetUtcNow().UtcDateTime;
     await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO sales.SalesInvoicePayments (Id,SalesInvoiceId,RequestId,PaymentDate,Amount,Currency,PaymentMode,Reference,CreatedDate,Status) VALUES(1,1,{customerRequest},'2026-10-23',20,'AED','RTGS','TEST',{now},'Recorded')");
+    await context.Database.ExecuteSqlRawAsync("UPDATE sales.SalesInvoicePayments SET PaymentNumber='PAY-02-2026-000001' WHERE Id=1");
     var expenseRequest = Guid.NewGuid();
-    await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO expenses.Expenses VALUES(1,{expenseRequest},{india.CompanyId},{india.Id},'Office supplies','INR',15,'EXP-REF','2026-10-23',{now},NULL,'Recorded')");
+    await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO expenses.Expenses (Id,RequestId,CompanyId,BankAccountId,Supplier,Currency,Amount,Reference,Date,CreatedDate,ModifiedDate,Status) VALUES(1,{expenseRequest},{india.CompanyId},{india.Id},'Office supplies','INR',15,'EXP-REF','2026-10-23',{now},NULL,'Recorded')");
     var historicalExpenseRequest = Guid.NewGuid();
-    await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO expenses.Expenses VALUES(2,{historicalExpenseRequest},{india.CompanyId},{india.Id},'Old office supplies','INR',4,'EXP-OLD','2026-10-20',{now.AddDays(-1)},NULL,'Recorded')");
+    await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO expenses.Expenses (Id,RequestId,CompanyId,BankAccountId,Supplier,Currency,Amount,Reference,Date,CreatedDate,ModifiedDate,Status) VALUES(2,{historicalExpenseRequest},{india.CompanyId},{india.Id},'Old office supplies','INR',4,'EXP-OLD','2026-10-20',{now.AddDays(-1)},NULL,'Recorded')");
     await service.RunOnceAsync(default);
     var outEntry = await Entry("Made", 1);
     Check(
@@ -239,6 +241,9 @@ try
     Check((await Entry("Made", 3)).BankAccountId == india.Id, "Mumbai alias routes to Indian bank");
     Check((await Entry("Made", 4)).BankAccountId == india.Id, "India alias routes to Indian bank");
     var incoming = await Entry("Received", 1);
+    Check((await Link("Received", 1)).PaymentNumber == "PAY-02-2026-000001" &&
+        incoming.Description.Contains("PAY-02-2026-000001"),
+        "Banking links and bank descriptions retain the saved branch/year receipt number");
     Check(
         incoming.Amount == 20 && incoming.BankAccountId == dubai.Id && incoming.Direction == BankTransactionDirection.MoneyIn,
         "Received payment creates matching Money In"
@@ -287,7 +292,7 @@ try
     await context.SaveChangesAsync();
     context.ChangeTracker.Clear();
     var closedExpenseRequest = Guid.NewGuid();
-    await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO expenses.Expenses VALUES(3,{closedExpenseRequest},{india.CompanyId},{india.Id},'Closed period expense','INR',5,'EXP-CLOSED','2026-10-22',{now},NULL,'Recorded')");
+    await context.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO expenses.Expenses (Id,RequestId,CompanyId,BankAccountId,Supplier,Currency,Amount,Reference,Date,CreatedDate,ModifiedDate,Status) VALUES(3,{closedExpenseRequest},{india.CompanyId},{india.Id},'Closed period expense','INR',5,'EXP-CLOSED','2026-10-22',{now},NULL,'Recorded')");
     await Made(10, "Turbhe", "INR", 11, date: new DateOnly(2026, 10, 22));
     await service.RunOnceAsync(default);
     Check(

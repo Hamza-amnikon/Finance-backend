@@ -44,10 +44,14 @@ SalesInvoice Invoice(string number, DateOnly date, decimal total)
     };
 }
 
+var paymentSequence = 0;
+
 SalesInvoicePayment Payment(SalesInvoice invoice, DateOnly date, decimal amount)
 {
+    paymentSequence++;
     return new SalesInvoicePayment
     {
+        PaymentNumber = $"PAY-02-2026-{paymentSequence:D6}",
         SalesInvoice = invoice,
         RequestId = Guid.NewGuid(),
         PaymentDate = date,
@@ -126,6 +130,9 @@ try
         "Period totals exclude earlier and later movements, drafts, voided payments and other scopes.");
     Check(period.NetBalance == 830 && period.Lines.Last().RunningBalance == 830,
         "Running and closing balances reconcile with the opening balance.");
+    Check(period.Lines.Where(line => line.Type == "CashPayment")
+        .All(line => line.DocumentNumber.StartsWith("PAY-02-2026-")),
+        "Customer statement payment lines display the saved receipt number.");
     Check(period.Lines.Any(line => line.Date == from && line.Type == "Invoice") &&
         period.Lines.Any(line => line.Date == to && line.Type == "CashPayment"),
         "Both boundary dates are inclusive.");

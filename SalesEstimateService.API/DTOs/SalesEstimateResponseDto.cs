@@ -15,6 +15,14 @@ namespace SalesEstimateService.API.DTOs
 
         public string CompanyName { get; set; } = string.Empty;
 
+        public string? ContactPerson { get; set; }
+
+        public string? ClientContactPerson { get; set; }
+
+        public string ClientPhone { get; set; } = string.Empty;
+
+        public string ClientEmail { get; set; } = string.Empty;
+
         public string BillingAddress { get; set; } = string.Empty;
 
         public DateOnly EstimateDate { get; set; }

@@ -94,6 +94,10 @@ namespace SalesInvoiceService.API.Controllers
                     cancellationToken);
                 creditNote.Issuer = invoice?.Issuer;
 
+                creditNote.ClientContactPerson = invoice?.ClientContactPerson;
+                creditNote.ClientPhone = invoice?.ClientPhone ?? string.Empty;
+                creditNote.ClientEmail = invoice?.ClientEmail ?? string.Empty;
+
                 return Ok(creditNote);
             }, cancellationToken);
         }
@@ -146,6 +150,19 @@ namespace SalesInvoiceService.API.Controllers
                 var client = await clientApiService.GetByIdAsync(
                     creditNote.ClientId,
                     cancellationToken);
+                if (client == null || client.Id != creditNote.ClientId ||
+                    !string.Equals(client.Branch?.Trim(), creditNote.Branch, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Conflict(new { message = "The client's current details do not match this credit note's branch." });
+                }
+
+                creditNote.ClientContactPerson = client.ContactPerson?.Trim() ?? string.Empty;
+                creditNote.ClientPhone = client.Phone?.Trim() ?? string.Empty;
+                creditNote.ClientEmail = client.Email?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(creditNote.ContactPerson))
+                {
+                    creditNote.ContactPerson = client?.ContactPerson?.Trim() ?? string.Empty;
+                }
                 if (string.IsNullOrWhiteSpace(client?.Email))
                 {
                     return Conflict(new { message = "Add an email address to this client before sending the credit note." });

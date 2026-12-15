@@ -563,30 +563,8 @@ namespace SalesInvoiceService.API.Repositories
                 throw new InvalidOperationException("Available credit amounts changed after this draft was created. Create a new draft with the current amounts.");
             }
 
-            var periodKey = creditNote.CreditNoteDate.ToString("yyyyMM", CultureInfo.InvariantCulture);
-            var counter = await _context.CreditNoteNumberCounters.LockForUpdate(
-                    _context,
-                    "PeriodKey",
-                    periodKey)
-                .SingleOrDefaultAsync(cancellationToken);
-
-            if (counter == null)
-            {
-                counter = new CreditNoteNumberCounter { PeriodKey = periodKey, LastNumber = 0 };
-                _context.CreditNoteNumberCounters.Add(counter);
-            }
-
-            if (counter.LastNumber < 0 || counter.LastNumber == int.MaxValue)
-            {
-                throw new InvalidOperationException("The credit note number counter requires review.");
-            }
-
-            counter.LastNumber++;
-            var year = creditNote.CreditNoteDate.Year.ToString("D4", CultureInfo.InvariantCulture);
-            var month = creditNote.CreditNoteDate.Month.ToString("D3", CultureInfo.InvariantCulture);
-            var sequence = counter.LastNumber.ToString("D3", CultureInfo.InvariantCulture);
-
-            creditNote.CreditNoteNumber = $"CN/{year}/{month}/{sequence}";
+            creditNote.CreditNoteNumber = await DocumentNumbering.NextAsync(
+                _context, "CDN", invoice.Branch, creditNote.CreditNoteDate, cancellationToken);
             creditNote.Status = SalesCreditNoteStatus.Issued;
             creditNote.IssuedDate = DateTime.UtcNow;
 

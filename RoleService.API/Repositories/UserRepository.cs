@@ -48,6 +48,27 @@ namespace RoleService.API.Repositories
                     cancellationToken);
         }
 
+        public Task<ApprovedUserIdentity?> GetApprovedIdentityAsync(
+            Guid tenantId,
+            Guid objectId,
+            CancellationToken cancellationToken)
+        {
+            return (
+                from user in _context.Users.AsNoTracking()
+                join role in _context.Roles.AsNoTracking() on user.RoleId equals role.RoleId
+                where user.TenantId == tenantId &&
+                    user.ObjectId == objectId &&
+                    user.IsActive &&
+                    role.Status == RoleStatus.Active
+                select new ApprovedUserIdentity(
+                    user.UserId,
+                    user.Name,
+                    user.Email,
+                    role.RoleId,
+                    role.Role))
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
         public void Add(User user)
         {
             _context.Users.Add(user);

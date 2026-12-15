@@ -30,6 +30,9 @@ namespace SalesEstimateService.API.Models
         [MaxLength(200)]
         public string CompanyName { get; set; } = string.Empty;
 
+        [MaxLength(200)]
+        public string? ContactPerson { get; set; }
+
         [MaxLength(1000)]
         public string BillingAddress { get; set; } = string.Empty;
 

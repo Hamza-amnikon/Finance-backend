@@ -290,31 +290,8 @@ namespace VendorCreditService.API.Repositories
                     stored,
                     cancellationToken);
 
-                var period = stored.CreditDate.ToString(
-                    "yyyyMM",
-                    CultureInfo.InvariantCulture);
-
-                var counter = await _context.NumberCounters.LockForUpdate(
-                    _context,
-                    "PeriodKey",
-                    period)
-                    .SingleOrDefaultAsync(cancellationToken);
-
-                if (counter == null)
-                {
-                    counter = new VendorCreditNumberCounter
-                    {
-                        PeriodKey = period
-                    };
-
-                    _context.NumberCounters.Add(counter);
-                }
-
-                counter.LastNumber = checked(
-                    counter.LastNumber + 1);
-
-                stored.VendorCreditNumber =
-                    $"VC/{stored.CreditDate.Year:D4}/{stored.CreditDate.Month:D3}/{counter.LastNumber:D3}";
+                stored.VendorCreditNumber = await DocumentNumbering.NextAsync(
+                    _context, "VCN", stored.Branch, stored.CreditDate, cancellationToken);
 
                 stored.IssuedDate = DateTime.UtcNow;
             }

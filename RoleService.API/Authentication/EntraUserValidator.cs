@@ -10,18 +10,15 @@ namespace RoleService.API.Authentication
     public class EntraUserValidator
     {
         private readonly IUserRepository _userRepository;
-        private readonly IRoleRepository _roleRepository;
         private readonly EntraSettings _settings;
         private readonly ILogger<EntraUserValidator>? _logger;
 
         public EntraUserValidator(
             IUserRepository userRepository,
-            IRoleRepository roleRepository,
             IOptions<EntraSettings> settings,
             ILogger<EntraUserValidator>? logger = null)
         {
             _userRepository = userRepository;
-            _roleRepository = roleRepository;
             _settings = settings.Value;
             _logger = logger;
         }
@@ -110,24 +107,14 @@ namespace RoleService.API.Authentication
                 return null;
             }
 
-            var user = await _userRepository.GetByMicrosoftIdentityAsync(
+            var user = await _userRepository.GetApprovedIdentityAsync(
                 tenantId,
                 objectId,
                 cancellationToken);
 
-            if (user == null || !user.IsActive)
+            if (user == null)
             {
-                _logger?.LogWarning("MERIT sign-in rejected: no active user matches tenant {TenantId} and Microsoft object {ObjectId}.", tenantId, objectId);
-                return null;
-            }
-
-            var role = await _roleRepository.GetByIdAsync(
-                user.RoleId,
-                cancellationToken);
-
-            if (role == null || role.Status != RoleStatus.Active)
-            {
-                _logger?.LogWarning("MERIT sign-in rejected: role {RoleId} is missing or inactive.", user.RoleId);
+                _logger?.LogWarning("MERIT sign-in rejected: no active user with an active role matches tenant {TenantId} and Microsoft object {ObjectId}.", tenantId, objectId);
                 return null;
             }
 
@@ -137,8 +124,8 @@ namespace RoleService.API.Authentication
                     new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
                     new Claim(ClaimTypes.Name, user.Name),
                     new Claim(ClaimTypes.Email, user.Email),
-                    new Claim(ClaimTypes.Role, role.Role),
-                    new Claim("role_id", role.RoleId.ToString(CultureInfo.InvariantCulture)),
+                    new Claim(ClaimTypes.Role, user.Role),
+                    new Claim("role_id", user.RoleId.ToString(CultureInfo.InvariantCulture)),
                     new Claim("tid", tenantId.ToString()),
                     new Claim("oid", objectId.ToString())
                 },

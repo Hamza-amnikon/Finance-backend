@@ -152,6 +152,7 @@ namespace ClientService.API.Services
         {
             client.Name = Clean(dto.Name);
             client.CompanyName = Clean(dto.CompanyName);
+            client.ContactPerson = Clean(dto.ContactPerson);
 
             client.Email = string.IsNullOrWhiteSpace(dto.Email)
                 ? null
@@ -187,6 +188,7 @@ namespace ClientService.API.Services
                 Id = client.Id,
                 Name = client.Name,
                 CompanyName = client.CompanyName,
+                ContactPerson = client.ContactPerson,
                 Email = client.Email,
                 Phone = client.Phone,
                 Address = client.Address,

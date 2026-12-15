@@ -142,7 +142,11 @@ namespace BillService.API.Services
             }
 
             Text("BILL", 468, 96, 108, _small, _blue);
-            Text(_bill.BillNumber, 468, 109, 108, _small);
+            var numberWidth = _graphics.MeasureString(_bill.BillNumber!, _small).Width;
+            var numberFont = numberWidth > 108
+                ? new XFont("BillVera", 7 * 108 / numberWidth, XFontStyleEx.Regular)
+                : _small;
+            Text(_bill.BillNumber, 468, 109, 108, numberFont);
             Text($"Date: {Date(_bill.BillDate)}", 468, 122, 108, _small);
             Text("Issued", 468, 135, 108, _small, _blue);
             _graphics.DrawLine(_rule, 20, 161, 575, 161);
@@ -151,13 +155,26 @@ namespace BillService.API.Services
         private void DrawVendor()
         {
             Text("Vendor,", 27, 175, 250, _small);
-            var bottom = Wrapped(_bill.VendorName, 27, 189, 285, _bold);
-            if (!string.IsNullOrWhiteSpace(_bill.CompanyName) &&
-                _bill.CompanyName != _bill.VendorName)
+            var vendorName = string.IsNullOrWhiteSpace(_bill.CompanyName)
+                ? _bill.VendorName
+                : _bill.CompanyName;
+            var bottom = Wrapped(vendorName, 27, 189, 285, _bold);
+            if (!string.IsNullOrWhiteSpace(_bill.VendorContactPerson))
             {
-                bottom = Wrapped(_bill.CompanyName, 27, bottom, 285, _small);
+                bottom = Wrapped(_bill.VendorContactPerson, 27, bottom, 285, _small);
             }
-            Wrapped(_bill.BillingAddress, 27, bottom + 2, 290, _small);
+
+            if (!string.IsNullOrWhiteSpace(_bill.VendorPhone))
+            {
+                bottom = Wrapped(_bill.VendorPhone, 27, bottom, 285, _small);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_bill.VendorEmail))
+            {
+                bottom = Wrapped(_bill.VendorEmail, 27, bottom, 285, _small);
+            }
+
+            bottom = Wrapped(_bill.BillingAddress, 27, bottom + 2, 290, _small);
 
             Right($"Due date: {(_bill.DueDate.HasValue ? Date(_bill.DueDate.Value) : "—")}", 340, 175, 228, _small);
             Right($"Vendor invoice: {_bill.VendorInvoiceNumber}", 340, 188, 228, _small);
@@ -165,8 +182,9 @@ namespace BillService.API.Services
             Right($"Reference: {_bill.Reference}", 340, 214, 228, _small);
             Right($"Payment terms: {_bill.PaymentTerms}", 340, 227, 228, _small);
             Right($"Currency: {_bill.Currency}", 340, 240, 228, _small);
-            _graphics.DrawLine(_rule, 20, 255, 575, 255);
-            _y = 270;
+            var vendorBottom = Math.Max(255, bottom + 12);
+            _graphics.DrawLine(_rule, 20, vendorBottom, 575, vendorBottom);
+            _y = vendorBottom + 15;
 
             if (!string.IsNullOrWhiteSpace(_bill.ShippingAddress))
             {
@@ -231,7 +249,10 @@ namespace BillService.API.Services
                     descriptionY += 11;
                 }
                 Text(item.Quantity.ToString("0.####", CultureInfo.InvariantCulture), hasDiscount ? 198 : 215, _y + 5, 55, _small);
-                Text(item.Unit.ToString() == "FixedFee" ? "Fixed fee" : item.Unit.ToString(), hasDiscount ? 190 : 208, _y + 18, 70, _small);
+                if (item.Unit != BillUnit.FixedFee)
+                {
+                    Text(item.Unit.ToString(), hasDiscount ? 190 : 208, _y + 18, 70, _small);
+                }
                 Text(Money(item.UnitPrice), hasDiscount ? 268 : 294, _y + 5, 88, _small);
                 if (hasDiscount && item.DiscountAmount > 0)
                 {
@@ -391,7 +412,7 @@ namespace BillService.API.Services
 
         private string Money(decimal amount) => $"{_bill.Currency} {amount:N2}";
 
-        private static string Date(DateOnly value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        private static string Date(DateOnly value) => value.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture);
     }
 
     public sealed class BillFontResolver : IFontResolver

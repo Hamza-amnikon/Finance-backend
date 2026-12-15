@@ -7,9 +7,12 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.12" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
         <ProjectReference Include="../SalesEstimateService.API/SalesEstimateService.API.csproj" />
         <ProjectReference Include="../SalesInvoiceService.API/SalesInvoiceService.API.csproj" />
         <ProjectReference Include="../PurchaseOrderService.API/PurchaseOrderService.API.csproj" />
         <ProjectReference Include="../BillService.API/BillService.API.csproj" />
+        <ProjectReference Include="../VendorCreditService.API/VendorCreditService.API.csproj" />
+        <ProjectReference Include="../PaymentMadeService.API/PaymentMadeService.API.csproj" />
     </ItemGroup>
 </Project>

@@ -2,6 +2,8 @@ using ClientService.API.Controllers;
 using ClientService.API.Services;
 using Microsoft.AspNetCore.Mvc;
 
+await ClientContactPersonChecks.RunAsync();
+
 var checks = 0;
 void Check(bool condition, string description)
 {

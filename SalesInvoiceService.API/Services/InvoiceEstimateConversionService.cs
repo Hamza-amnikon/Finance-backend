@@ -114,6 +114,7 @@ namespace SalesInvoiceService.API.Services
                 ClientId = source.ClientId,
                 ClientName = source.ClientName,
                 CompanyName = source.CompanyName,
+                ContactPerson = (source.ContactPerson ?? client.ContactPerson)?.Trim() ?? string.Empty,
                 BillingAddress = source.BillingAddress,
                 SourceEstimateId = source.Id,
                 SourceEstimateNumber = source.EstimateNumber,

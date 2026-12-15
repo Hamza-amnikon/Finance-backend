@@ -35,39 +35,30 @@ namespace SalesInvoiceService.API.Repositories
             await using var transaction = await _context.Database
                 .BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
-            var branch = await _context.BranchMasters
+            var saved = await _context.SalesInvoices
+                .LockForUpdate(_context, "Id", invoice.Id)
                 .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    entry => entry.Name == invoice.Branch && entry.IsActive,
-                    cancellationToken)
-                ?? throw new ArgumentException("Select an active Billing Branch before issuing.");
+                .SingleAsync(cancellationToken);
 
-            var prefix = branch.InvoiceNumberPrefix.Trim();
-
-            if (prefix.Length > 10 || prefix.Any(character => !char.IsAsciiLetterOrDigit(character)))
+            if (!saved.RowVersion.SequenceEqual(rowVersion))
             {
-                throw new ArgumentException("Review the invoice number prefix in branch invoice details.");
+                throw new DbUpdateConcurrencyException();
             }
 
-            var periodKey = $"{invoice.InvoiceDate.Year:D4}{invoice.InvoiceDate.Month:D2}";
-            var counter = await _context.Set<InvoiceNumberCounter>().LockForUpdate(
-                    _context,
-                    "PeriodKey",
-                    periodKey)
-                .SingleOrDefaultAsync(cancellationToken);
-
-            if (counter == null)
+            if (!string.IsNullOrEmpty(saved.InvoiceNumber))
             {
-                counter = new InvoiceNumberCounter { PeriodKey = periodKey };
-                _context.Add(counter);
+                var existing = await GetByIdAsync(saved.Id, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return existing!;
             }
 
-            counter.LastNumber = checked(counter.LastNumber + 1);
-            var number = $"{invoice.InvoiceDate.Year:D4}/{invoice.InvoiceDate.Month:D3}/{counter.LastNumber:D3}";
+            if (saved.Status != SalesInvoiceStatus.Draft)
+            {
+                throw new InvalidOperationException("Only draft invoices can be issued.");
+            }
 
-            invoice.InvoiceNumber = string.IsNullOrEmpty(prefix)
-                ? number
-                : $"{prefix}-{number}";
+            invoice.InvoiceNumber = await DocumentNumbering.NextAsync(
+                _context, "INV", invoice.Branch, invoice.InvoiceDate, cancellationToken);
 
             _context.SalesInvoices.Attach(invoice);
             _context.Entry(invoice).State = EntityState.Modified;

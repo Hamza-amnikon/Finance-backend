@@ -338,6 +338,7 @@ namespace ExpenseService.API.Controllers
 
             if (dto.Status == "Paid")
             {
+                var paymentMode = ExpenseClaimWorkflow.ValidatePaymentMode(dto.PaymentMode);
                 if (!dto.PaidDate.HasValue || dto.PaidDate < claim.ApprovedDate || dto.PaidDate > today || string.IsNullOrWhiteSpace(dto.PaymentReference))
                 {
                     throw new ValidationException("Enter a payment date on or after approval, and a payment reference.");
@@ -347,6 +348,7 @@ namespace ExpenseService.API.Controllers
                 claim.PaymentAccountId = dto.PaymentAccountId;
                 claim.PaidDate = dto.PaidDate;
                 claim.PaymentReference = dto.PaymentReference.Trim();
+                claim.PaymentMode = paymentMode;
                 claim.PaidBy = actor.Id;
                 await Post(
                     claim,

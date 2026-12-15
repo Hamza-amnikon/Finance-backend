@@ -16,6 +16,11 @@ namespace RoleService.API.Repositories
             Guid objectId,
             CancellationToken cancellationToken);
 
+        Task<ApprovedUserIdentity?> GetApprovedIdentityAsync(
+            Guid tenantId,
+            Guid objectId,
+            CancellationToken cancellationToken);
+
         void Add(User user);
 
         void SetOriginalRowVersion(

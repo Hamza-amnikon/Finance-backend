@@ -65,6 +65,7 @@ namespace SparkFinance.Auditing
             "CreditNoteNumber",
             "VendorCreditNumber",
             "PaymentNumber",
+            "PaymentMode",
             "EntryNumber",
             "EstimateNumber",
             "PurchaseOrderNumber",

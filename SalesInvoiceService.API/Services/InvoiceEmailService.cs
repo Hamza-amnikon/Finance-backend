@@ -84,12 +84,12 @@ namespace SalesInvoiceService.API.Services
                     : isEstimate
                     ? $"Hello,\n\nPlease find estimate {invoice.InvoiceNumber} attached. " +
                       $"The total is {invoice.Currency} {invoice.GrandTotal:N2}, " +
-                      $"valid until {invoice.DueDate:dd/MM/yyyy}.\n\n" +
+                      $"valid until {invoice.DueDate.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture)}.\n\n" +
                       $"Regards,\n{invoice.Issuer.CompanyName}"
                     : paymentNumber == null
                         ? $"Hello,\n\nPlease find invoice {invoice.InvoiceNumber} attached. " +
                           $"The total is {invoice.Currency} {invoice.GrandTotal:N2}, " +
-                          $"due on {invoice.DueDate:dd/MM/yyyy}.\n\n" +
+                          $"due on {invoice.DueDate.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture)}.\n\n" +
                           $"Regards,\n{invoice.Issuer.CompanyName}"
                         : $"Hello,\n\nPlease find the invoice for payment {paymentNumber} " +
                           $"attached. This payment is {invoice.Currency} " +

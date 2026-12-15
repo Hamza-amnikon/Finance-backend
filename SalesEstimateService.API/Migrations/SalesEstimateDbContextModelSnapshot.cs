@@ -78,6 +78,10 @@ namespace SalesEstimateService.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("ContactPerson")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime?>("ConvertedDate")
                         .HasColumnType("datetime2");
 

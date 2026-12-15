@@ -6,6 +6,18 @@ using System.Text.Json.Nodes;
 using ExpenseService.API.Data;
 using Microsoft.EntityFrameworkCore;
 
+if (args.Contains("--claim-payment-mode-checks"))
+{
+    ExpenseClaimPaymentModeChecks.Run();
+    return;
+}
+
+if (args.Contains("--payment-mode-checks"))
+{
+    await ExpensePaymentModeChecks.RunAsync();
+    return;
+}
+
 // Run against a new LocalDB database. Never write test rows to SparkFinance.
 var database = "OrbitExpenseTests_" + Guid.NewGuid().ToString("N");
 var testServer = Environment.GetEnvironmentVariable("EXPENSE_TEST_SERVER") ?? "(localdb)\\MSSQLLocalDB";

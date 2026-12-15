@@ -1,4 +1,5 @@
 using System.Data;
+using SparkFinance.Database;
 using Microsoft.EntityFrameworkCore;
 using SalesEstimateService.API.Data;
 using SalesEstimateService.API.Models;
@@ -219,19 +220,8 @@ namespace SalesEstimateService.API.Repositories
 
             if (target == SalesEstimateStatus.Sent)
             {
-                var periodKey = $"{estimate.EstimateDate.Year:D4}{estimate.EstimateDate.Month:D2}";
-                var counter = await _context.Set<EstimateNumberCounter>()
-                    .FromSqlInterpolated($"SELECT * FROM [estimates].[EstimateNumberCounters] WITH (UPDLOCK, HOLDLOCK) WHERE [PeriodKey] = {periodKey}")
-                    .SingleOrDefaultAsync(cancellationToken);
-
-                if (counter == null)
-                {
-                    counter = new EstimateNumberCounter { PeriodKey = periodKey };
-                    _context.Add(counter);
-                }
-
-                counter.LastNumber = checked(counter.LastNumber + 1);
-                estimate.EstimateNumber = $"EST/{estimate.EstimateDate.Year:D4}/{estimate.EstimateDate.Month:D3}/{counter.LastNumber:D3}";
+                estimate.EstimateNumber = await DocumentNumbering.NextAsync(
+                    _context, "EST", estimate.Branch, estimate.EstimateDate, cancellationToken);
                 estimate.SentDate = now;
             }
             else if (target == SalesEstimateStatus.Accepted)
@@ -301,6 +291,7 @@ namespace SalesEstimateService.API.Repositories
             stored.ClientId = estimate.ClientId;
             stored.ClientName = estimate.ClientName;
             stored.CompanyName = estimate.CompanyName;
+            stored.ContactPerson = estimate.ContactPerson;
             stored.BillingAddress = estimate.BillingAddress;
             stored.EstimateDate = estimate.EstimateDate;
             stored.ValidUntil = estimate.ValidUntil;

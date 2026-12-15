@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace RoleService.API.DTOs
 {
     public class UserSessionResponse
@@ -13,5 +15,8 @@ namespace RoleService.API.DTOs
         public int RoleId { get; set; }
 
         public string Role { get; set; } = string.Empty;
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<UserPagePermissionResponse>? PagePermissions { get; set; }
     }
 }

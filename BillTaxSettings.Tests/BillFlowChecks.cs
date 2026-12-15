@@ -13,9 +13,10 @@ internal static class BillFlowChecks
             CREATE TABLE purchases.VendorMaster(
                 Id uniqueidentifier PRIMARY KEY, Name nvarchar(200), CompanyName nvarchar(200),
                 Address nvarchar(200),City nvarchar(100),State nvarchar(100),Country nvarchar(100),
-                PostalCode nvarchar(20),Branch nvarchar(20),Currency nvarchar(3),PaymentTerms nvarchar(200),IsActive bit);
+                PostalCode nvarchar(20),Branch nvarchar(20),Currency nvarchar(3),PaymentTerms nvarchar(200),IsActive bit,
+                ContactPerson nvarchar(200),Phone nvarchar(25),Email nvarchar(254));
             INSERT INTO purchases.VendorMaster VALUES('11111111-1111-1111-1111-111111111111',
-                'Test vendor','','','','','','','Dubai','USD','',1);
+                'Test vendor','','','','','','','Dubai','USD','',1,'','',NULL);
             CREATE TABLE sales.CurrencyMasters(CurrencyCode nvarchar(3),CurrencyName nvarchar(100),DecimalPlaces int,IsActive bit);
             INSERT INTO sales.CurrencyMasters VALUES('USD','Test currency',2,1);
             """);

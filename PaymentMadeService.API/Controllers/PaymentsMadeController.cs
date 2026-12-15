@@ -249,6 +249,37 @@ namespace PaymentMadeService.API.Controllers
             });
         }
 
+        [HttpGet("bills/{billId:int}/paying-bank")]
+        public Task<IActionResult> PayingBank(
+            int billId,
+            CancellationToken cancellationToken)
+        {
+            return HandleAsync(async () =>
+            {
+                var scope = await _access.GetAsync(Request, "/purchases/payments", cancellationToken);
+                Response.Headers.CacheControl = "no-store";
+                if (scope.Status != 200)
+                {
+                    return StatusCode(scope.Status);
+                }
+
+                var branch = await _context.Bills
+                    .AsNoTracking()
+                    .Where(bill => bill.Id == billId)
+                    .Select(bill => bill.Branch)
+                    .SingleOrDefaultAsync(cancellationToken);
+
+                if (branch == null || !scope.Allows(branch))
+                {
+                    return NotFound();
+                }
+
+                var account = await BillPayingBankResolver.ResolveAsync(
+                    _context, branch, cancellationToken);
+                return Ok(new { billId, account });
+            });
+        }
+
         [HttpGet("lookups/payment-modes")]
         public Task<IActionResult> PaymentModes(CancellationToken cancellationToken)
         {

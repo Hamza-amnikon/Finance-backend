@@ -141,6 +141,7 @@ namespace ExpenseService.API.Services
                     RateDate = row.RateDate,
                     Status = row.Status,
                     Reference = row.Reference,
+                    PaymentMode = row.PaymentMode,
                     VoidReason = row.VoidReason,
                     RowVersion = row.RowVersion,
                     ReceiptName = row.Receipt == null
@@ -342,6 +343,7 @@ namespace ExpenseService.API.Services
             row.RateDate = quote.RateDate;
             row.Status = dto.Status;
             row.Reference = dto.Reference?.Trim() ?? "";
+            row.PaymentMode = dto.PaymentMode?.Trim() ?? "";
             row.ModifiedDate = DateTime.UtcNow;
 
             await _repository.SaveAsync(
@@ -400,6 +402,7 @@ namespace ExpenseService.API.Services
         {
             return row.CompanyId == dto.CompanyId &&
                 row.BankAccountId == dto.BankAccountId &&
+                row.PaymentMode == (dto.PaymentMode?.Trim() ?? "") &&
                 row.Date == dto.Date &&
                 row.Supplier == dto.Supplier.Trim() &&
                 row.Category == dto.Category.Trim() &&
@@ -443,6 +446,7 @@ namespace ExpenseService.API.Services
                 RateDate = row.RateDate,
                 Status = row.Status,
                 Reference = row.Reference,
+                PaymentMode = row.PaymentMode,
                 VoidReason = row.VoidReason,
                 RowVersion = row.RowVersion,
                 ReceiptName = row.Receipt?.FileName,

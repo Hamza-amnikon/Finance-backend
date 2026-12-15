@@ -33,6 +33,9 @@ namespace SalesInvoiceService.API.Models
 
         public int Id { get; set; }
 
+        [MaxLength(50)]
+        public string? PaymentNumber { get; set; }
+
         public int SalesInvoiceId { get; set; }
 
         // Identifies one submission to prevent duplicate payments on retry.

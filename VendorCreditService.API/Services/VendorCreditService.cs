@@ -214,6 +214,19 @@ namespace VendorCreditService.API.Services
             VendorCreditResponseDto response,
             CancellationToken cancellationToken)
         {
+            var vendor = await _context.Vendors
+                .AsNoTracking()
+                .Where(row => row.Id == response.VendorId && row.Branch == response.Branch)
+                .Select(row => new { row.ContactPerson, row.Phone, row.Email })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (vendor != null)
+            {
+                response.VendorContactPerson = Clean(vendor.ContactPerson);
+                response.VendorPhone = Clean(vendor.Phone);
+                response.VendorEmail = Clean(vendor.Email);
+            }
+
             if (response.Id == 0)
             {
                 return response;

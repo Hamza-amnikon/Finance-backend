@@ -52,6 +52,11 @@ namespace SalesInvoiceService.API.Data
             ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.MapDocumentNumberCounters();
+            modelBuilder.Entity<SalesInvoicePayment>()
+                .HasIndex(payment => payment.PaymentNumber)
+                .IsUnique()
+                .HasFilter("[PaymentNumber] IS NOT NULL");
             modelBuilder.Entity<OrganizationProfile>().ToTable(
                 "OrganizationProfiles", "sales", table => table.ExcludeFromMigrations());
 

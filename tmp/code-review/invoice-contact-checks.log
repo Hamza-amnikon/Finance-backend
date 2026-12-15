@@ -1,0 +1,41 @@
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277: Found conflicts between different versions of "System.Security.Cryptography.ProtectedData" that could not be resolved. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277: There was a conflict between "System.Security.Cryptography.ProtectedData, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" and "System.Security.Cryptography.ProtectedData, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a". [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:     "System.Security.Cryptography.ProtectedData, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" was chosen because it was primary and "System.Security.Cryptography.ProtectedData, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" was not. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:     References which depend on "System.Security.Cryptography.ProtectedData, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" [C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll]. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:         C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:           Project file item includes which caused reference "C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll". [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\.nuget\packages\system.security.cryptography.protecteddata\9.0.11\lib\net9.0\System.Security.Cryptography.ProtectedData.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:     References which depend on or have been unified to "System.Security.Cryptography.ProtectedData, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" []. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:         C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\SalesEstimateService.API\bin\Review\System.Configuration.ConfigurationManager.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:           Project file item includes which caused reference "C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\SalesEstimateService.API\bin\Review\System.Configuration.ConfigurationManager.dll". [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\SalesEstimateService.API\bin\Review\SalesEstimateService.API.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\SalesInvoiceService.API\bin\Review\SalesInvoiceService.API.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\PurchaseOrderService.API\bin\Review\PurchaseOrderService.API.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Program Files\dotnet\sdk\11.0.100\Microsoft.Common.CurrentVersion.targets(2468,5): warning MSB3277:             C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\BillService.API\bin\Review\BillService.API.dll [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+PASS: SalesInvoiceService creates one VAT posting
+PASS: SalesInvoiceService preserves the configured tax amount, including three decimals
+PASS: SalesCreditNoteService creates one VAT posting
+PASS: SalesCreditNoteService preserves the configured tax amount, including three decimals
+PASS: BillService creates one VAT posting
+PASS: BillService preserves the configured tax amount, including three decimals
+PASS: Configured general VAT is reusable without a country switch: OM
+PASS: Configured general VAT is reusable without a country switch: ZZ
+PASS: SalesInvoiceService rejects an invalid VAT source for OM
+PASS: BillService rejects an invalid VAT source for OM
+PASS: SalesInvoiceService rejects an invalid VAT source for AE
+PASS: BillService rejects an invalid VAT source for IN
+PASS: SalesInvoiceService posts OUTPUT_CGST + OUTPUT_SGST
+PASS: SalesCreditNoteService posts OUTPUT_CGST + OUTPUT_SGST
+PASS: BillService posts INPUT_CGST + INPUT_SGST
+PASS: SalesInvoiceService posts OUTPUT_IGST
+PASS: BillService posts INPUT_IGST
+PASS: Invoice phone/email are pulled and trimmed from the matching client
+PASS: Contact lookup preserves the invoice's saved customer details
+PASS: Missing client phone/email remain blank
+PASS: A moved client's contact details cannot cross invoice branches
+PASS: A mismatched client identity cannot populate the invoice
+PASS: A deleted client does not hide the saved invoice
+PASS: A failed client lookup does not hide the saved invoice
+PASS: Caller cancellation is propagated.
+PASS: A missing invoice remains missing
+PASS: Invoice PDFs render with client phone/email and with missing optional contact details.

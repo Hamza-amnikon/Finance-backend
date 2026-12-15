@@ -12,6 +12,9 @@ namespace PurchaseOrderService.API.DTOs
         public string? PurchaseOrderNumber { get; set; }
         public string VendorName { get; set; } = "";
         public string CompanyName { get; set; } = "";
+        public string VendorContactPerson { get; set; } = "";
+        public string VendorPhone { get; set; } = "";
+        public string VendorEmail { get; set; } = "";
         public string BillingAddress { get; set; } = "";
         public string ShippingAddress { get; set; } = "";
         public DateOnly OrderDate { get; set; }

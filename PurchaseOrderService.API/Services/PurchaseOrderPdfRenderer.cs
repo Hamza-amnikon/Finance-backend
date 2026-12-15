@@ -142,7 +142,11 @@ namespace PurchaseOrderService.API.Services
             }
 
             Text("PURCHASE ORDER", 468, 96, 108, _small, _blue);
-            Text(_order.PurchaseOrderNumber, 468, 109, 108, _small);
+            var numberWidth = _graphics.MeasureString(_order.PurchaseOrderNumber!, _small).Width;
+            var numberFont = numberWidth > 108
+                ? new XFont("PurchaseOrderVera", 7 * 108 / numberWidth, XFontStyleEx.Regular)
+                : _small;
+            Text(_order.PurchaseOrderNumber, 468, 109, 108, numberFont);
             Text($"Date: {Date(_order.OrderDate)}", 468, 122, 108, _small);
             Text("Issued", 468, 135, 108, _small, _blue);
             _graphics.DrawLine(_rule, 20, 161, 575, 161);
@@ -151,20 +155,34 @@ namespace PurchaseOrderService.API.Services
         private void DrawVendor()
         {
             Text("Vendor,", 27, 175, 250, _small);
-            var bottom = Wrapped(_order.VendorName, 27, 189, 285, _bold);
-            if (!string.IsNullOrWhiteSpace(_order.CompanyName) &&
-                _order.CompanyName != _order.VendorName)
+            var vendorName = string.IsNullOrWhiteSpace(_order.CompanyName)
+                ? _order.VendorName
+                : _order.CompanyName;
+            var bottom = Wrapped(vendorName, 27, 189, 285, _bold);
+            if (!string.IsNullOrWhiteSpace(_order.VendorContactPerson))
             {
-                bottom = Wrapped(_order.CompanyName, 27, bottom, 285, _small);
+                bottom = Wrapped(_order.VendorContactPerson, 27, bottom, 285, _small);
             }
-            Wrapped(_order.BillingAddress, 27, bottom + 2, 290, _small);
+
+            if (!string.IsNullOrWhiteSpace(_order.VendorPhone))
+            {
+                bottom = Wrapped(_order.VendorPhone, 27, bottom, 285, _small);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_order.VendorEmail))
+            {
+                bottom = Wrapped(_order.VendorEmail, 27, bottom, 285, _small);
+            }
+
+            bottom = Wrapped(_order.BillingAddress, 27, bottom + 2, 290, _small);
 
             Right($"Expected delivery: {(_order.ExpectedDeliveryDate.HasValue ? Date(_order.ExpectedDeliveryDate.Value) : "—")}", 340, 175, 228, _small);
             Right($"Reference: {_order.Reference}", 340, 188, 228, _small);
             Right($"Payment terms: {_order.PaymentTerms}", 340, 201, 228, _small);
             Right($"Currency: {_order.Currency}", 340, 214, 228, _small);
-            _graphics.DrawLine(_rule, 20, 255, 575, 255);
-            _y = 270;
+            var vendorBottom = Math.Max(255, bottom + 12);
+            _graphics.DrawLine(_rule, 20, vendorBottom, 575, vendorBottom);
+            _y = vendorBottom + 15;
 
             if (!string.IsNullOrWhiteSpace(_order.ShippingAddress))
             {
@@ -229,7 +247,10 @@ namespace PurchaseOrderService.API.Services
                     descriptionY += 11;
                 }
                 Text(item.Quantity.ToString("0.####", CultureInfo.InvariantCulture), hasDiscount ? 198 : 215, _y + 5, 55, _small);
-                Text(item.Unit.ToString() == "FixedFee" ? "Fixed fee" : item.Unit.ToString(), hasDiscount ? 190 : 208, _y + 18, 70, _small);
+                if (item.Unit != PurchaseUnit.FixedFee)
+                {
+                    Text(item.Unit.ToString(), hasDiscount ? 190 : 208, _y + 18, 70, _small);
+                }
                 Text(Money(item.UnitPrice), hasDiscount ? 268 : 294, _y + 5, 88, _small);
                 if (hasDiscount && item.DiscountAmount > 0)
                 {
@@ -389,7 +410,7 @@ namespace PurchaseOrderService.API.Services
 
         private string Money(decimal amount) => $"{_order.Currency} {amount:N2}";
 
-        private static string Date(DateOnly value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        private static string Date(DateOnly value) => value.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture);
     }
 
     public sealed class PurchaseOrderFontResolver : IFontResolver

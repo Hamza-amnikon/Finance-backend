@@ -64,7 +64,26 @@ namespace PurchaseOrderService.API.Services
                 return null;
             }
 
-            return ToResponse(order);
+            var response = ToResponse(order);
+            var vendor = await _context.Vendors
+                .AsNoTracking()
+                .Where(row => row.Id == order.VendorId && row.Branch == order.Branch)
+                .Select(row => new
+                {
+                    row.ContactPerson,
+                    row.Phone,
+                    row.Email
+                })
+                .SingleOrDefaultAsync(ct);
+
+            if (vendor != null)
+            {
+                response.VendorContactPerson = Clean(vendor.ContactPerson);
+                response.VendorPhone = Clean(vendor.Phone);
+                response.VendorEmail = Clean(vendor.Email);
+            }
+
+            return response;
         }
 
         public async Task<PurchaseOrderResponseDto> PreviewAsync(

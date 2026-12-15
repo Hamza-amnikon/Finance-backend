@@ -11,6 +11,7 @@ namespace SalesInvoiceService.API.Services
         private readonly ISalesInvoiceRepository _repository;
         private readonly InvoiceTaxSettingsService _taxSettings;
         private readonly IClientApiService _clientApiService;
+        private readonly ILogger<SalesInvoiceService>? _logger;
         private readonly ICurrencyService _currencyService;
         private readonly ISalesInvoiceCalculator _calculator;
         private readonly IPaymentModeService _paymentModeService;
@@ -28,11 +29,13 @@ namespace SalesInvoiceService.API.Services
             IBranchService branchService,
             IAccountingApiService accountingApiService,
             IInvoiceExchangeRateService exchangeRateService,
-            InvoiceTaxSettingsService taxSettings)
+            InvoiceTaxSettingsService taxSettings,
+            ILogger<SalesInvoiceService>? logger = null)
         {
             _repository = repository;
             _taxSettings = taxSettings;
             _clientApiService = clientApiService;
+            _logger = logger;
             _currencyService = currencyService;
             _calculator = calculator;
             _paymentModeService = paymentModeService;
@@ -127,6 +130,7 @@ namespace SalesInvoiceService.API.Services
                 ClientId = client.Id,
                 ClientName = Clean(client.Name),
                 CompanyName = Clean(client.CompanyName),
+                ContactPerson = Clean(client.ContactPerson),
                 BillingAddress = billingAddress,
                 InvoiceDate = dto.InvoiceDate,
                 DueDate = dto.DueDate,
@@ -303,7 +307,38 @@ namespace SalesInvoiceService.API.Services
                 id,
                 cancellationToken);
 
-            return invoice == null ? null : ToResponse(invoice);
+            if (invoice == null)
+            {
+                return null;
+            }
+
+            var response = ToResponse(invoice);
+
+            try
+            {
+                var client = await _clientApiService.GetByIdAsync(
+                    invoice.ClientId,
+                    cancellationToken);
+
+                if (client?.Id == invoice.ClientId &&
+                    string.Equals(Clean(client.Branch), invoice.Branch, StringComparison.OrdinalIgnoreCase))
+                {
+                    response.ClientContactPerson = Clean(client.ContactPerson);
+                    response.ClientPhone = Clean(client.Phone);
+                    response.ClientEmail = Clean(client.Email);
+                }
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException or JsonException ||
+                (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                _logger?.LogWarning(
+                    exception,
+                    "Client contact details could not be loaded for invoice {InvoiceId}.",
+                    invoice.Id);
+            }
+
+            return response;
         }
 
         public async Task<(List<SalesInvoiceResponseDto> Data, int Total)>
@@ -502,6 +537,7 @@ namespace SalesInvoiceService.API.Services
                 SourceEstimateDueDate = invoice.SourceEstimateDueDate,
                 ClientName = invoice.ClientName,
                 CompanyName = invoice.CompanyName,
+                ContactPerson = invoice.ContactPerson,
                 BillingAddress = invoice.BillingAddress,
                 InvoiceNumber = invoice.InvoiceNumber,
                 InvoiceDate = invoice.InvoiceDate,

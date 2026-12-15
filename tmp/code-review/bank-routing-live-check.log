@@ -1,0 +1,6 @@
+BRANCH Dubai: company=1, active=True, bank=
+  BANK id=1, name=Imran Hassan Khan, bank=Wio Bank PJSC, active=True, ledger=333, numberMatches=False, branchNumberSet=True, bankNumberSet=True
+  RESOLVED receiving=1, paying=1
+BRANCH Turbhe: company=2, active=True, bank=Axis
+  BANK id=2, name=Amnikon Technologies Pvt Ltd, bank=Axis Bank, active=True, ledger=378, numberMatches=False, branchNumberSet=True, bankNumberSet=True
+  RESOLVED receiving=2, paying=2

@@ -21,6 +21,12 @@ namespace VendorCreditService.API.DTOs
 
         public string CompanyName { get; set; } = "";
 
+        public string VendorContactPerson { get; set; } = "";
+
+        public string VendorPhone { get; set; } = "";
+
+        public string VendorEmail { get; set; } = "";
+
         public string BillingAddress { get; set; } = "";
 
         public DateOnly CreditDate { get; set; }

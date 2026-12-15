@@ -17,6 +17,9 @@ namespace BillService.API.DTOs
         public string? BillNumber { get; set; }
         public string VendorName { get; set; } = "";
         public string CompanyName { get; set; } = "";
+        public string VendorContactPerson { get; set; } = "";
+        public string VendorPhone { get; set; } = "";
+        public string VendorEmail { get; set; } = "";
         public string BillingAddress { get; set; } = "";
         public string ShippingAddress { get; set; } = "";
         public DateOnly BillDate { get; set; }
@@ -43,5 +46,7 @@ namespace BillService.API.DTOs
         public DateTime? CancelledDate { get; set; }
         public byte[] RowVersion { get; set; } = [];
         public List<BillItemResponseDto> Items { get; set; } = [];
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public BillDocumentProfileDto? DocumentProfile { get; set; }
     }
 }
