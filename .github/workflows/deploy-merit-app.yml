@@ -85,6 +85,13 @@ jobs:
             echo 'Bill document-profile proxy route could not be installed.' >&2
             exit 1
           }
+          if ! grep -Eq 'path_regexp \^/api/expenses.*petty-cash' "$host/Caddyfile"; then
+            sed -i '/path_regexp \^\/api\/expenses(/ s#|/exchange-rate#|/exchange-rate|/petty-cash(/.*)?#' "$host/Caddyfile"
+          fi
+          grep -Eq 'path_regexp \^/api/expenses.*petty-cash' "$host/Caddyfile" || {
+            echo 'Petty cash API proxy route could not be installed.' >&2
+            exit 1
+          }
           "$host/runtime/usr/bin/caddy" validate --config "$host/Caddyfile" --adapter caddyfile
           systemctl --user restart merit-frontend
           for attempt in {1..15}; do
