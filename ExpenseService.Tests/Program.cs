@@ -6,6 +6,12 @@ using System.Text.Json.Nodes;
 using ExpenseService.API.Data;
 using Microsoft.EntityFrameworkCore;
 
+if (args.Contains("--petty-cash-checks"))
+{
+    await PettyCashChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--claim-payment-mode-checks"))
 {
     ExpenseClaimPaymentModeChecks.Run();

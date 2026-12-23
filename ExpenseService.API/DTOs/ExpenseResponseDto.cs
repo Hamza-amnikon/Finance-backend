@@ -21,6 +21,8 @@ namespace ExpenseService.API.DTOs
 
         public string Category { get; set; } = "";
 
+        public bool IsPettyCashFunding { get; set; }
+
         public string Notes { get; set; } = "";
 
         public decimal Amount { get; set; }

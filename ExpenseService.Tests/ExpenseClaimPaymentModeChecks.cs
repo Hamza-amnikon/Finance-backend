@@ -18,7 +18,8 @@ internal static class ExpenseClaimPaymentModeChecks
             {
                 Status = "Paid",
                 RowVersion = Convert.ToBase64String(new byte[8]),
-                PaymentMode = mode
+                PaymentMode = mode,
+                PaymentReference = mode == "Cheque" ? "001234" : "TEST-PAY"
             };
             Validator.ValidateObject(dto, new ValidationContext(dto), true);
             var claim = new ExpenseClaim { PaymentMode = mode };
@@ -38,6 +39,39 @@ internal static class ExpenseClaimPaymentModeChecks
                 continue;
             }
             throw new InvalidOperationException("Unsupported claim payment mode was accepted.");
+        }
+
+        foreach (var number in new[] { "", "12345", "1234567", "ABC123", "12 345", "١٢٣٤٥٦" })
+        {
+            var dto = new ExpenseClaimActionDto
+            {
+                Status = "Paid",
+                RowVersion = Convert.ToBase64String(new byte[8]),
+                PaymentMode = "Cheque",
+                PaymentReference = number
+            };
+            Check(!Validator.TryValidateObject(dto, new ValidationContext(dto), [], true),
+                "Malformed claim cheque number is rejected");
+            dto.Status = "Submitted";
+            Validator.ValidateObject(dto, new ValidationContext(dto), true);
+        }
+
+        ExpenseClaimWorkflow.ValidateBankDebit(125.50m, 125.50m);
+        ExpenseClaimWorkflow.ValidateBankDebit(125.50m, null);
+        Check(true, "Matching bank debit and legacy requests remain valid");
+        foreach (var debit in new[] { 0m, -1m, 125m, 126m })
+        {
+            try
+            {
+                ExpenseClaimWorkflow.ValidateBankDebit(125.50m, debit);
+            }
+            catch (ValidationException)
+            {
+                Console.WriteLine("PASS: A different claim bank debit is rejected before posting");
+                continue;
+            }
+
+            throw new InvalidOperationException("An incorrect claim bank debit was accepted.");
         }
 
         Check(new ExpenseClaim().PaymentMode == "", "Historical claims are not assigned an invented payment mode");

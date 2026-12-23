@@ -62,6 +62,8 @@ namespace SalesEstimateService.API.DTOs
 
         public DateTime? SentDate { get; set; }
 
+        public DateTime? EmailSentAtUtc { get; set; }
+
         public DateTime? AcceptedDate { get; set; }
 
         public DateTime? DeclinedDate { get; set; }

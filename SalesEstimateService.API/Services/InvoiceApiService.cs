@@ -38,7 +38,7 @@ _httpClient = httpClient;
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Conflict)
             {
-                var message = "Conversion was rejected. Reload the estimate and review its details.";
+                var message = "Conversion was rejected. Reload the quotation and review its details.";
                 try
                 {
                     var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken);

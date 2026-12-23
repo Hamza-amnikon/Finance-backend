@@ -98,32 +98,43 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpGet("chart-companies")]
-        public async Task<IActionResult> ChartCompanies(CancellationToken cancellationToken)
+        public Task<IActionResult> ChartCompanies(CancellationToken cancellationToken)
         {
-            var access = GetAccess();
-            var companies = await _service.GetCompaniesAsync(cancellationToken);
-            return Ok(companies.Where(company => access.Allows(company.Id)).Select(company => new
-            {
-                company.Id,
-                company.Name,
-                company.Country,
-                company.Currency,
-                canCreate = access.AllowsCreate(company.Id),
-                canEdit = access.AllowsEdit(company.Id)
-            }));
+            return HandleAsync(
+                async () =>
+                {
+                    var access = GetAccess();
+                    var companies = await _service.GetCompaniesAsync(cancellationToken);
+
+                    return Ok(companies.Where(company => access.Allows(company.Id)).Select(company => new
+                    {
+                        company.Id,
+                        company.Name,
+                        company.Country,
+                        company.Currency,
+                        canCreate = access.AllowsCreate(company.Id),
+                        canEdit = access.AllowsEdit(company.Id)
+                    }));
+                },
+                cancellationToken);
         }
 
         [HttpGet("dashboard-companies")]
-        public async Task<IActionResult> DashboardCompanies(CancellationToken cancellationToken)
+        public Task<IActionResult> DashboardCompanies(CancellationToken cancellationToken)
         {
-            var access = GetAccess();
-            var companies = await _service.GetCompaniesAsync(cancellationToken);
+            return HandleAsync(
+                async () =>
+                {
+                    var access = GetAccess();
+                    var companies = await _service.GetCompaniesAsync(cancellationToken);
 
-            return Ok(companies.Where(company => access.Allows(company.Id)).Select(company => new
-            {
-                company.Id,
-                company.Currency
-            }));
+                    return Ok(companies.Where(company => access.Allows(company.Id)).Select(company => new
+                    {
+                        company.Id,
+                        company.Currency
+                    }));
+                },
+                cancellationToken);
         }
 
         [HttpGet("csrf")]

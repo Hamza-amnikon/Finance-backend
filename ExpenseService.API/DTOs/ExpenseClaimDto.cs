@@ -36,7 +36,7 @@ namespace ExpenseService.API.DTOs
         public decimal Amount { get; set; }
     }
 
-    public class ExpenseClaimActionDto
+    public class ExpenseClaimActionDto : IValidatableObject
     {
         [Required]
         public string RowVersion { get; set; } = "";
@@ -59,5 +59,19 @@ namespace ExpenseService.API.DTOs
         public int? ExpenseAccountId { get; set; }
         public int? PayableAccountId { get; set; }
         public int? PaymentAccountId { get; set; }
+
+        [Range(typeof(decimal), "0.01", "999999999999.99")]
+        public decimal? BankAmount { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Status == "Paid" &&
+                !SparkFinance.Validation.ChequeNumberValidation.IsValid(PaymentMode, PaymentReference))
+            {
+                yield return new ValidationResult(
+                    SparkFinance.Validation.ChequeNumberValidation.ErrorMessage,
+                    new[] { nameof(PaymentReference) });
+            }
+        }
     }
 }

@@ -54,7 +54,7 @@ namespace SalesInvoiceService.API.Services
             var source = await _estimateApi.GetByIdAsync(dto.EstimateId, cancellationToken);
             if (source == null)
             {
-                throw new ArgumentException("Estimate not found.");
+                throw new ArgumentException("Quotation not found.");
             }
 
             // Another request may have completed conversion during the lookup.
@@ -66,7 +66,7 @@ namespace SalesInvoiceService.API.Services
                     return Replay(existing, dto);
                 }
 
-                throw new InvalidOperationException("Only the current accepted estimate can be converted. Reload it first.");
+                throw new InvalidOperationException("Only the current accepted quotation can be converted. Reload it first.");
             }
 
             if (source.Id != dto.EstimateId || source.ClientId == Guid.Empty ||
@@ -76,25 +76,25 @@ namespace SalesInvoiceService.API.Services
                 source.Notes.Length > 2000 || source.AdditionalTerms.Length > 2000 ||
                 source.Items == null || source.Items.Count == 0 || source.Items.Any(item => item == null))
             {
-                throw new HttpRequestException("Estimate service returned incomplete estimate details.");
+                throw new HttpRequestException("Quotation service returned incomplete quotation details.");
             }
 
             var client = await _clientApi.GetByIdAsync(source.ClientId, cancellationToken);
             if (client == null || !client.IsActive || client.Id != source.ClientId)
             {
-                throw new ArgumentException("The estimate client must be active before conversion.");
+                throw new ArgumentException("The quotation client must be active before conversion.");
             }
 
             if (!string.Equals(client.Branch.Trim(), source.Branch, StringComparison.OrdinalIgnoreCase) ||
                 !string.Equals(client.Currency.Trim(), source.Currency, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("The client's branch or currency changed. Review the accepted estimate before conversion.");
+                throw new InvalidOperationException("The client's branch or currency changed. Review the accepted quotation before conversion.");
             }
 
             var currency = await _currencyService.GetByCodeAsync(source.Currency, cancellationToken);
             if (currency == null)
             {
-                throw new ArgumentException("The estimate currency must be active before conversion.");
+                throw new ArgumentException("The quotation currency must be active before conversion.");
             }
 
             var preferredPaymentMode = string.Empty;
@@ -158,9 +158,9 @@ namespace SalesInvoiceService.API.Services
             catch (ArgumentException exception)
             {
                 throw new ArgumentException(
-                    "The estimate's saved tax setting cannot be used for the invoice date. " +
+                    "The quotation's saved tax setting cannot be used for the invoice date. " +
                     "Review its company, effective dates and current version. Create a direct invoice " +
-                    "with a valid setting or a revised estimate. The accepted estimate is unchanged.",
+                    "with a valid setting or a revised quotation. The accepted quotation is unchanged.",
                     exception);
             }
             _calculator.Calculate(invoice, currency.DecimalPlaces);
@@ -171,7 +171,7 @@ namespace SalesInvoiceService.API.Services
                     saved.LineSubTotal == calculated.LineSubTotal && saved.TaxAmount == calculated.TaxAmount &&
                     saved.LineTotal == calculated.LineTotal && saved.DiscountAmount == calculated.DiscountAmount).All(match => match))
             {
-                throw new InvalidOperationException("Invoice totals do not match the accepted estimate. Review the estimate before conversion.");
+                throw new InvalidOperationException("Invoice totals do not match the accepted quotation. Review the quotation before conversion.");
             }
 
             await using var transaction = await _context.Database.BeginTransactionAsync(
@@ -211,7 +211,7 @@ namespace SalesInvoiceService.API.Services
                 (!invoice.UsesTaxSettings && invoice.TaxTreatment != dto.TaxTreatment) ||
                 invoice.SourceEstimateRowVersion == null || !invoice.SourceEstimateRowVersion.SequenceEqual(dto.RowVersion))
             {
-                throw new InvalidOperationException("This estimate already has an invoice from a different conversion request. Open the existing invoice.");
+                throw new InvalidOperationException("This quotation already has an invoice from a different conversion request. Open the existing invoice.");
             }
 
             return SalesInvoiceService.ToResponse(invoice);

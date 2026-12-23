@@ -1,0 +1,55 @@
+{
+  "Journals": [],
+  "BillItems": [
+    {
+      "Id": 4,
+      "BillId": 4,
+      "AccountCode": "1140",
+      "LineSubTotal": 3000.0000,
+      "DiscountAmount": 0.0000,
+      "TaxAmount": 540.0000,
+      "LineTotal": 3540.0000
+    }
+  ],
+  "Counts": {
+    "Expenses": 3,
+    "Bills": 4,
+    "Credits": 1,
+    "CustomerPayments": 11,
+    "BankTransactions": 204
+  },
+  "Cheques": [
+    {
+      "Id": 3,
+      "PaymentNumber": "PAY-02-2026-000002",
+      "Amount": 106.2000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    },
+    {
+      "Id": 8,
+      "PaymentNumber": "PAY-02-2026-000006",
+      "Amount": 200.0000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    },
+    {
+      "Id": 9,
+      "PaymentNumber": "PAY-02-2026-000007",
+      "Amount": 200.0000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    },
+    {
+      "Id": 10,
+      "PaymentNumber": "PAY-02-2026-000008",
+      "Amount": 35400.0000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    }
+  ]
+}

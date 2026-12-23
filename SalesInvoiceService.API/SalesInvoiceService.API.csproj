@@ -52,4 +52,7 @@
   <ItemGroup>
     <ProjectReference Include="../Shared/Database/SparkFinance.MySql.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Validation/ChequeNumberValidation.cs" Link="Shared/ChequeNumberValidation.cs" />
+  </ItemGroup>
 </Project>

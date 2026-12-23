@@ -299,6 +299,13 @@ namespace ExpenseService.API.Controllers
         {
             var actor = Actor();
             await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+            var paymentLock = "Finance.ExpenseClaim." + id;
+            await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                DECLARE @result int;
+                EXEC @result=sys.sp_getapplock @Resource={paymentLock}, @LockMode='Exclusive',
+                    @LockOwner='Transaction', @LockTimeout=10000;
+                IF @result<0 THROW 51003, 'The claim is being updated. Retry shortly.', 1;
+                """, cancellationToken);
             var claim = await Find(id, cancellationToken);
             CheckVersion(claim, dto.RowVersion);
             var permittedDecision = dto.Status switch
@@ -339,13 +346,20 @@ namespace ExpenseService.API.Controllers
             if (dto.Status == "Paid")
             {
                 var paymentMode = ExpenseClaimWorkflow.ValidatePaymentMode(dto.PaymentMode);
+                if (paymentMode != "Cash")
+                {
+                    ExpenseClaimWorkflow.ValidateBankDebit(claim.Amount, dto.BankAmount);
+                }
                 if (!dto.PaidDate.HasValue || dto.PaidDate < claim.ApprovedDate || dto.PaidDate > today || string.IsNullOrWhiteSpace(dto.PaymentReference))
                 {
                     throw new ValidationException("Enter a payment date on or after approval, and a payment reference.");
                 }
 
-                await ValidateAccount(claim.CompanyId, dto.PaymentAccountId, "Asset", cancellationToken);
-                claim.PaymentAccountId = dto.PaymentAccountId;
+                var paymentAccountId = paymentMode == "Cash"
+                    ? await ResolveCashAccount(claim.CompanyId, cancellationToken)
+                    : dto.PaymentAccountId;
+                await ValidateAccount(claim.CompanyId, paymentAccountId, "Asset", cancellationToken);
+                claim.PaymentAccountId = paymentAccountId;
                 claim.PaidDate = dto.PaidDate;
                 claim.PaymentReference = dto.PaymentReference.Trim();
                 claim.PaymentMode = paymentMode;
@@ -354,7 +368,7 @@ namespace ExpenseService.API.Controllers
                     claim,
                     dto.PaidDate.Value,
                     claim.PayableAccountId!.Value,
-                    dto.PaymentAccountId!.Value,
+                    paymentAccountId!.Value,
                     "payment",
                     cancellationToken
                 );
@@ -368,6 +382,22 @@ namespace ExpenseService.API.Controllers
             await transaction.CommitAsync(cancellationToken);
             return Ok(claim);
         });
+        private async Task<int> ResolveCashAccount(
+            int companyId,
+            CancellationToken cancellationToken)
+        {
+            var accountId = await _context.Database.SqlQuery<int>($"""
+                SELECT Id AS Value FROM accounting.Accounts
+                WHERE CompanyId={companyId} AND SystemKey='CASH_ON_HAND' AND Type='Asset'
+                    AND IsActive=1 AND IsPostingAccount=1 AND IsControlAccount=0
+                """).SingleOrDefaultAsync(cancellationToken);
+            if (accountId == 0)
+            {
+                throw new ValidationException("Configure an active Cash on Hand posting account for this company before paying a cash claim.");
+            }
+            return accountId;
+        }
+
         private async Task ValidateAccount(
             int companyId,
             int? id,
@@ -394,6 +424,14 @@ namespace ExpenseService.API.Controllers
         {
             // Same database transaction as the status change: both the claim and ledger commit, or neither does.
             var documentId = $"Claim:{claim.Id}:{stage}";
+            var existing = await _context.Database.SqlQuery<int>($"""
+                SELECT COUNT(*) AS Value FROM accounting.JournalEntries
+                WHERE CompanyId={claim.CompanyId} AND Source='Expense' AND SourceDocumentId={documentId}
+                """).SingleAsync(cancellationToken);
+            if (existing != 0)
+            {
+                throw new InvalidOperationException("This claim stage already has an accounting entry. Refresh before retrying.");
+            }
             var entryNumber = $"CLM-{claim.Id}-{stage}";
             var narration = $"Expense claim {claim.Reference} · {stage} · {claim.Employee}";
             var total = claim.Amount;

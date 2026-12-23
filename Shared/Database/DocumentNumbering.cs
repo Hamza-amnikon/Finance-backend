@@ -38,7 +38,7 @@ namespace SparkFinance.Database
                 throw new InvalidOperationException("Document numbering requires an active transaction.");
             }
 
-            if (documentType is not ("INV" or "EST" or "CDN" or "PAY" or "PUR" or "BILL" or "VCN" or "PMT"))
+            if (documentType is not ("INV" or "QTN" or "CDN" or "PAY" or "PUR" or "BILL" or "VCN" or "PMT"))
             {
                 throw new ArgumentException("Unsupported document type.", nameof(documentType));
             }

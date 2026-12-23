@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../BankingService.API/BankingService.API.csproj" />
+    <ProjectReference Include="../AccountingService.API/AccountingService.API.csproj" />
   </ItemGroup>
 </Project>

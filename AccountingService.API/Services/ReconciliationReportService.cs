@@ -90,7 +90,26 @@ namespace AccountingService.API.Services
                     MAX(j.Currency) AS PostingCurrency,MAX(j.TotalDebit) AS PostingTotal
                     FROM accounting.JournalEntries j WHERE j.CompanyId=@company AND j.Source=s.Source AND j.SourceDocumentId=s.SourceId AND j.EntryDate<=@asOf) p";
             var documents = await _context.Database.SqlQueryRaw<ReconciliationDocumentRow>(Sql(sourceSql, mySql), Parameters()).ToListAsync(cancellationToken);
-            report.Checks.AddRange(documents.Select(row => ReconciliationRules.Posting(row, precisions.TryGetValue(row.Currency, out var digits) ? digits : null)));
+            const string pendingChequeSql = @"
+                SELECT p.Id,N'Customer payment' AS Kind
+                FROM sales.SalesInvoicePayments p
+                JOIN banking.PaymentBankingLinks l ON l.Source=N'Received' AND l.SourcePaymentId=p.Id
+                JOIN banking.BankTransactions t ON t.Id=l.BankTransactionId
+                WHERE p.Status=N'Recorded' AND p.PaymentMode=N'Cheque' AND p.PaymentDate<=@asOf
+                    AND t.CompanyId=@company AND t.Status=N'Draft' AND t.TransactionDate<=@asOf
+                UNION ALL
+                SELECT p.Id,N'Vendor payment' AS Kind
+                FROM purchases.PaymentsMade p
+                JOIN banking.PaymentBankingLinks l ON l.Source=N'Made' AND l.SourcePaymentId=p.Id
+                JOIN banking.BankTransactions t ON t.Id=l.BankTransactionId
+                WHERE p.Status=N'Recorded' AND p.PaymentMode=N'Cheque' AND p.PaymentDate<=@asOf
+                    AND t.CompanyId=@company AND t.Status=N'Draft' AND t.TransactionDate<=@asOf";
+            var pendingCheques = await _context.Database.SqlQueryRaw<PendingChequeRow>(Sql(pendingChequeSql, mySql), Parameters()).ToListAsync(cancellationToken);
+            var awaitingClearance = pendingCheques.Select(row => (row.Kind, row.Id)).ToHashSet();
+            report.Checks.AddRange(documents.Select(row => ReconciliationRules.Posting(
+                row,
+                precisions.TryGetValue(row.Currency, out var digits) ? digits : null,
+                awaitingClearance.Contains((row.Kind, row.Id)))));
             const string journalSql = @"
                 SELECT j.Id,j.EntryNumber AS Number,j.Currency,j.TotalDebit,j.TotalCredit,
                     COALESCE(SUM(l.DebitAmount),0) AS LineDebit,COALESCE(SUM(l.CreditAmount),0) AS LineCredit,
@@ -115,11 +134,17 @@ namespace AccountingService.API.Services
 
             report.Checks.Add(new ReconciliationCheckDto { Id = "trial-balance", Group = "Ledger controls", Title = "Posted trial balance", Currency = company.Currency, Expected = 0, Actual = journals.Sum(row => row.BaseDebit - row.BaseCredit), Difference = journals.Sum(row => row.BaseDebit - row.BaseCredit), Status = ReconciliationRules.Equal(0, journals.Sum(row => row.BaseDebit - row.BaseCredit), precision) ? "Matched" : "Issue", Explanation = "Base debits less base credits through the cutoff. A balanced trial balance alone does not prove posting completeness.", Link = "/accounting/trial-balance" });
             const string balanceSql = @"
-                SELECT N'Receivables' AS Kind,i.GrandTotal-COALESCE(p.Paid,0)-COALESCE(c.Credits,0)-COALESCE(a.Applied,0) AS Balance,j.ExchangeRate AS BookingRate
+                SELECT N'Receivables' AS Kind,i.GrandTotal-COALESCE(p.Paid,0)-COALESCE(c.Credits,0)-COALESCE(a.Applied,0)+COALESCE(o.Applied,0) AS Balance,j.ExchangeRate AS BookingRate
                 FROM sales.SalesInvoices i
-                OUTER APPLY(SELECT SUM(Amount) AS Paid FROM sales.SalesInvoicePayments WHERE Status=N'Recorded' AND SalesInvoiceId=i.Id AND PaymentDate<=@asOf)p
+                OUTER APPLY(SELECT SUM(p.Amount) AS Paid FROM sales.SalesInvoicePayments p
+                    WHERE p.Status=N'Recorded' AND p.SalesInvoiceId=i.Id AND p.PaymentDate<=@asOf
+                    AND NOT EXISTS(SELECT 1 FROM banking.PaymentBankingLinks q
+                        JOIN banking.BankTransactions t ON t.Id=q.BankTransactionId
+                        WHERE q.Source=N'Received' AND q.SourcePaymentId=p.Id AND p.PaymentMode=N'Cheque'
+                            AND t.CompanyId=@company AND t.Status=N'Draft' AND t.TransactionDate<=@asOf))p
                 OUTER APPLY(SELECT SUM(GrandTotal) AS Credits FROM sales.SalesCreditNotes WHERE SalesInvoiceId=i.Id AND Status=N'Issued' AND CreditNoteDate<=@asOf)c
                 OUTER APPLY(SELECT SUM(Amount) AS Applied FROM sales.CustomerCreditApplications WHERE TargetInvoiceId=i.Id AND AppliedAtUtc<@nextDay)a
+                OUTER APPLY(SELECT SUM(Amount) AS Applied FROM sales.CustomerCreditApplications WHERE SourceInvoiceId=i.Id AND AppliedAtUtc<@nextDay)o
                 OUTER APPLY(SELECT MAX(ExchangeRate) AS ExchangeRate FROM accounting.JournalEntries WHERE CompanyId=@company AND Source=N'SalesInvoice' AND SourceDocumentId=CONVERT(nvarchar(100),i.Id) AND Status IN(N'Posted',N'Reversed') AND EntryDate<=@asOf)j
                 WHERE i.Status=N'Issued' AND i.InvoiceDate<=@asOf AND EXISTS(SELECT 1 FROM amnikon.Branches b WHERE b.Name=i.Branch AND b.AccountingCompanyId=@company)
                 UNION ALL
@@ -128,7 +153,18 @@ namespace AccountingService.API.Services
                 OUTER APPLY(SELECT SUM(Amount) AS Paid FROM purchases.PaymentsMade WHERE BillId=b.Id AND Status=N'Recorded' AND PaymentDate<=@asOf)p
                 OUTER APPLY(SELECT SUM(Amount) AS Applied FROM purchases.VendorCreditApplications WHERE BillId=b.Id AND Status=N'Applied' AND ApplicationDate<=@asOf)a
                 OUTER APPLY(SELECT MAX(ExchangeRate) AS ExchangeRate FROM accounting.JournalEntries WHERE CompanyId=@company AND Source=N'PurchaseBill' AND SourceDocumentId=CONVERT(nvarchar(100),b.Id) AND Status IN(N'Posted',N'Reversed') AND EntryDate<=@asOf)j
-                WHERE b.Status=N'Issued' AND b.BillDate<=@asOf AND EXISTS(SELECT 1 FROM amnikon.Branches s WHERE s.Name=b.Branch AND s.AccountingCompanyId=@company)";
+                WHERE b.Status=N'Issued' AND b.BillDate<=@asOf AND EXISTS(SELECT 1 FROM amnikon.Branches s WHERE s.Name=b.Branch AND s.AccountingCompanyId=@company)
+                UNION ALL
+                SELECT N'Payables',-(c.GrandTotal-COALESCE(a.Applied,0)),j.ExchangeRate
+                FROM purchases.VendorCredits c
+                OUTER APPLY(SELECT SUM(Amount) AS Applied FROM purchases.VendorCreditApplications
+                    WHERE VendorCreditId=c.Id AND Status=N'Applied' AND ApplicationDate<=@asOf)a
+                OUTER APPLY(SELECT MAX(ExchangeRate) AS ExchangeRate FROM accounting.JournalEntries
+                    WHERE CompanyId=@company AND Source=N'VendorCredit' AND SourceDocumentId=CONVERT(nvarchar(100),c.Id)
+                        AND Status IN(N'Posted',N'Reversed') AND EntryDate<=@asOf)j
+                WHERE c.Status=N'Issued' AND c.CreditDate<=@asOf
+                    AND c.GrandTotal<>COALESCE(a.Applied,0)
+                    AND EXISTS(SELECT 1 FROM amnikon.Branches b WHERE b.Name=c.Branch AND b.AccountingCompanyId=@company)";
             var balances = await _context.Database.SqlQueryRaw<ReconciliationBalanceRow>(Sql(balanceSql, mySql), Parameters()).ToListAsync(cancellationToken);
             const string controlSql = @"
                 SELECT a.SystemKey AS Kind,COUNT(DISTINCT a.Id) AS AccountCount,
@@ -150,7 +186,7 @@ namespace AccountingService.API.Services
                 var control = controls.SingleOrDefault(row => row.Kind == (kind == "Receivables" ? "ACCOUNTS_RECEIVABLE" : "ACCOUNTS_PAYABLE"));
                 decimal? expected = missing == 0 ? rows.Sum(row => decimal.Round(row.Balance * row.BookingRate!.Value, precision, MidpointRounding.AwayFromZero)) : null;
                 decimal? actual = control == null ? null : control.Balance * (kind == "Payables" ? -1 : 1);
-                report.Checks.Add(new ReconciliationCheckDto { Id = $"control-{kind}", Group = "Ledger controls", Title = $"{kind}: source balances vs control ledger", Currency = company.Currency, Expected = expected, Actual = actual, Difference = actual - expected, Status = expected.HasValue && actual.HasValue && ReconciliationRules.Equal(expected.Value, actual.Value, precision) ? "Matched" : "Review", Explanation = $"Diagnostic at original invoice/bill booking rates, including net overpayments. {missing} documents lack booking rates; {control?.AccountCount ?? 0} control accounts found. Differences need an FX, manual-adjustment and unallocated-credit bridge; they are not auto-corrected." });
+                report.Checks.Add(new ReconciliationCheckDto { Id = $"control-{kind}", Group = "Ledger controls", Title = $"{kind}: source balances vs control ledger", Currency = company.Currency, Expected = expected, Actual = actual, Difference = actual - expected, Status = expected.HasValue && actual.HasValue && ReconciliationRules.Equal(expected.Value, actual.Value, precision) ? "Matched" : "Review", Explanation = $"Diagnostic at original booking rates, excluding uncleared draft cheques and including both sides of customer credit transfers and unapplied vendor credits. {missing} documents lack booking rates; {control?.AccountCount ?? 0} control accounts found. Differences need an FX, manual-adjustment and unallocated-credit bridge; they are not auto-corrected." });
             }
 
             const string bankSql = @"
@@ -183,6 +219,12 @@ namespace AccountingService.API.Services
             }
 
             return report;
+        }
+
+        private sealed class PendingChequeRow
+        {
+            public int Id { get; set; }
+            public string Kind { get; set; } = "";
         }
 
         private static string Sql(string sql, bool mySql)

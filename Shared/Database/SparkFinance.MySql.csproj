@@ -11,4 +11,7 @@
         <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.6" />
         <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="../Documents/PdfAttachmentName.cs" Link="Documents/PdfAttachmentName.cs" />
+    </ItemGroup>
 </Project>

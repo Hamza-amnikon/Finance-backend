@@ -1,0 +1,284 @@
+{
+  "GeneralExpenses": 22500.0000,
+  "IsBalanced": true,
+  "Difference": 0.0000,
+  "BalanceDifference": 0.0000,
+  "RepairedChecks": [
+    {
+      "Id": "posting-Customer payment-3",
+      "Group": "Posting completeness",
+      "Title": "Customer payment",
+      "Reference": "PAY-02-2026-000002",
+      "Status": "Pending",
+      "Currency": "INR",
+      "Expected": 106.2000,
+      "Actual": null,
+      "Difference": null,
+      "Explanation": "Cheque is awaiting clearance. Its bank transaction is Draft, so no posted payment journal is expected yet.",
+      "Link": null
+    },
+    {
+      "Id": "posting-Customer payment-8",
+      "Group": "Posting completeness",
+      "Title": "Customer payment",
+      "Reference": "PAY-02-2026-000006",
+      "Status": "Pending",
+      "Currency": "INR",
+      "Expected": 200.0000,
+      "Actual": null,
+      "Difference": null,
+      "Explanation": "Cheque is awaiting clearance. Its bank transaction is Draft, so no posted payment journal is expected yet.",
+      "Link": null
+    },
+    {
+      "Id": "posting-Customer payment-9",
+      "Group": "Posting completeness",
+      "Title": "Customer payment",
+      "Reference": "PAY-02-2026-000007",
+      "Status": "Pending",
+      "Currency": "INR",
+      "Expected": 200.0000,
+      "Actual": null,
+      "Difference": null,
+      "Explanation": "Cheque is awaiting clearance. Its bank transaction is Draft, so no posted payment journal is expected yet.",
+      "Link": null
+    },
+    {
+      "Id": "posting-Customer payment-10",
+      "Group": "Posting completeness",
+      "Title": "Customer payment",
+      "Reference": "PAY-02-2026-000008",
+      "Status": "Pending",
+      "Currency": "INR",
+      "Expected": 35400.0000,
+      "Actual": null,
+      "Difference": null,
+      "Explanation": "Cheque is awaiting clearance. Its bank transaction is Draft, so no posted payment journal is expected yet.",
+      "Link": null
+    },
+    {
+      "Id": "posting-Purchase bill-4",
+      "Group": "Posting completeness",
+      "Title": "Purchase bill",
+      "Reference": "BILL-02-2026-000003",
+      "Status": "Matched",
+      "Currency": "INR",
+      "Expected": 3540.0000,
+      "Actual": 3540.0000,
+      "Difference": 0.0000,
+      "Explanation": "One posted source journal was found and its document-currency total agrees. Account allocation still requires review.",
+      "Link": "/purchases/bills/4"
+    },
+    {
+      "Id": "posting-Vendor credit-1",
+      "Group": "Posting completeness",
+      "Title": "Vendor credit",
+      "Reference": "VCN-02-2026-000001",
+      "Status": "Matched",
+      "Currency": "INR",
+      "Expected": 1000.0000,
+      "Actual": 1000.0000,
+      "Difference": 0.0000,
+      "Explanation": "One posted source journal was found and its document-currency total agrees. Account allocation still requires review.",
+      "Link": null
+    },
+    {
+      "Id": "posting-Recorded expense-2",
+      "Group": "Posting completeness",
+      "Title": "Recorded expense",
+      "Reference": "TEST-EXP-TURBHE-20261201-01",
+      "Status": "Matched",
+      "Currency": "INR",
+      "Expected": 500.0000,
+      "Actual": 500.0000,
+      "Difference": 0.0000,
+      "Explanation": "One posted source journal was found and its document-currency total agrees. Account allocation still requires review.",
+      "Link": null
+    }
+  ],
+  "RemainingIssues": [],
+  "RemainingReviews": [
+    {
+      "Id": "bank-2",
+      "Group": "Banking",
+      "Title": "Bank register vs ledger",
+      "Reference": "22222222222222",
+      "Status": "Review",
+      "Currency": "INR",
+      "Expected": 1526732.0000,
+      "Actual": 110418.0000,
+      "Difference": -1416314.0000,
+      "Explanation": "Compares bank opening balance plus posted register movements with the mapped ledger through the cutoff. Differences may include missing postings, opening balances or manual journals.",
+      "Link": "/banking/reconciliation"
+    },
+    {
+      "Id": "statement-2",
+      "Group": "Banking",
+      "Title": "Completed statement coverage",
+      "Reference": "22222222222222",
+      "Status": "Review",
+      "Currency": "",
+      "Expected": null,
+      "Actual": null,
+      "Difference": null,
+      "Explanation": "No completed statement was found through the cutoff.",
+      "Link": "/banking/reconciliation"
+    }
+  ],
+  "Snapshot": {
+    "Journals": [
+      {
+        "Id": 28,
+        "EntryNumber": "PB-REPAIR-4",
+        "EntryDate": "2026-12-06",
+        "Status": 1,
+        "Source": 5,
+        "SourceDocumentId": "4",
+        "TotalDebit": 3540.0000,
+        "TotalCredit": 3540.0000,
+        "Lines": [
+          {
+            "AccountId": 381,
+            "LineNumber": 1,
+            "DebitAmount": 3000.0000,
+            "CreditAmount": 0.0000,
+            "BaseDebitAmount": 3000.0000,
+            "BaseCreditAmount": 0.0000
+          },
+          {
+            "AccountId": 343,
+            "LineNumber": 2,
+            "DebitAmount": 270.0000,
+            "CreditAmount": 0.0000,
+            "BaseDebitAmount": 270.0000,
+            "BaseCreditAmount": 0.0000
+          },
+          {
+            "AccountId": 344,
+            "LineNumber": 3,
+            "DebitAmount": 270.0000,
+            "CreditAmount": 0.0000,
+            "BaseDebitAmount": 270.0000,
+            "BaseCreditAmount": 0.0000
+          },
+          {
+            "AccountId": 352,
+            "LineNumber": 4,
+            "DebitAmount": 0.0000,
+            "CreditAmount": 3540.0000,
+            "BaseDebitAmount": 0.0000,
+            "BaseCreditAmount": 3540.0000
+          }
+        ]
+      },
+      {
+        "Id": 29,
+        "EntryNumber": "VC-REPAIR-1",
+        "EntryDate": "2026-12-03",
+        "Status": 1,
+        "Source": 10,
+        "SourceDocumentId": "1",
+        "TotalDebit": 1000.0000,
+        "TotalCredit": 1000.0000,
+        "Lines": [
+          {
+            "AccountId": 352,
+            "LineNumber": 1,
+            "DebitAmount": 1000.0000,
+            "CreditAmount": 0.0000,
+            "BaseDebitAmount": 1000.0000,
+            "BaseCreditAmount": 0.0000
+          },
+          {
+            "AccountId": 381,
+            "LineNumber": 2,
+            "DebitAmount": 0.0000,
+            "CreditAmount": 1000.0000,
+            "BaseDebitAmount": 0.0000,
+            "BaseCreditAmount": 1000.0000
+          }
+        ]
+      },
+      {
+        "Id": 30,
+        "EntryNumber": "EXP-BANK-2",
+        "EntryDate": "2026-12-01",
+        "Status": 1,
+        "Source": 7,
+        "SourceDocumentId": "2",
+        "TotalDebit": 500.0000,
+        "TotalCredit": 500.0000,
+        "Lines": [
+          {
+            "AccountId": 381,
+            "LineNumber": 1,
+            "DebitAmount": 500.0000,
+            "CreditAmount": 0.0000,
+            "BaseDebitAmount": 500.0000,
+            "BaseCreditAmount": 0.0000
+          },
+          {
+            "AccountId": 378,
+            "LineNumber": 2,
+            "DebitAmount": 0.0000,
+            "CreditAmount": 500.0000,
+            "BaseDebitAmount": 0.0000,
+            "BaseCreditAmount": 500.0000
+          }
+        ]
+      }
+    ],
+    "BillItems": [
+      {
+        "Id": 4,
+        "BillId": 4,
+        "AccountCode": "5290",
+        "LineSubTotal": 3000.0000,
+        "DiscountAmount": 0.0000,
+        "TaxAmount": 540.0000,
+        "LineTotal": 3540.0000
+      }
+    ],
+    "Counts": {
+      "Expenses": 3,
+      "Bills": 4,
+      "Credits": 1,
+      "CustomerPayments": 11,
+      "BankTransactions": 204
+    },
+    "Cheques": [
+      {
+        "Id": 3,
+        "PaymentNumber": "PAY-02-2026-000002",
+        "Amount": 106.2000,
+        "Status": "Recorded",
+        "BankStatus": "Draft",
+        "AccountingJournalEntryId": null
+      },
+      {
+        "Id": 8,
+        "PaymentNumber": "PAY-02-2026-000006",
+        "Amount": 200.0000,
+        "Status": "Recorded",
+        "BankStatus": "Draft",
+        "AccountingJournalEntryId": null
+      },
+      {
+        "Id": 9,
+        "PaymentNumber": "PAY-02-2026-000007",
+        "Amount": 200.0000,
+        "Status": "Recorded",
+        "BankStatus": "Draft",
+        "AccountingJournalEntryId": null
+      },
+      {
+        "Id": 10,
+        "PaymentNumber": "PAY-02-2026-000008",
+        "Amount": 35400.0000,
+        "Status": "Recorded",
+        "BankStatus": "Draft",
+        "AccountingJournalEntryId": null
+      }
+    ]
+  }
+}

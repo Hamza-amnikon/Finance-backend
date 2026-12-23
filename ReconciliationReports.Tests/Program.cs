@@ -44,6 +44,11 @@ try
         converted.Status == "Review" && converted.Actual == null && converted.Difference == null,
         "Converted settlements are reviewed without a false cross-currency difference"
     );
+    var pending = new ReconciliationDocumentRow { Id = 2, Kind = "Customer payment", Currency = "INR", Total = 200 };
+    Check(ReconciliationRules.Posting(pending, 2, true).Status == "Pending", "Uncleared cheque is pending, not a missing journal error");
+    Check(ReconciliationRules.Posting(pending, 2).Status == "Issue", "Payment without a confirmed draft cheque still requires a journal");
+    pending.PostingCount = 2;
+    Check(ReconciliationRules.Posting(pending, 2, true).Status == "Issue", "Pending cheque classification never hides duplicate journals");
     await new SqlCommand($"CREATE DATABASE [{database}]", master).ExecuteNonQueryAsync();
     created = true;
     await using var sql = new SqlConnection(connection);
@@ -121,6 +126,8 @@ try
         """,
             sql
         ).ExecuteNonQueryAsync();
+    await new SqlCommand("ALTER TABLE sales.SalesInvoicePayments ADD PaymentMode nvarchar(50) NOT NULL DEFAULT ''; ALTER TABLE purchases.PaymentsMade ADD PaymentMode nvarchar(50) NOT NULL DEFAULT ''; CREATE TABLE banking.PaymentBankingLinks(Source nvarchar(20),SourcePaymentId int,BankTransactionId int);", sql).ExecuteNonQueryAsync();
+    await new SqlCommand("ALTER TABLE sales.CustomerCreditApplications ADD SourceInvoiceId int NULL; ALTER TABLE purchases.VendorCreditApplications ADD VendorCreditId int NULL;", sql).ExecuteNonQueryAsync();
     var start = new ProcessStartInfo("dotnet")
     {
         UseShellExecute = false,
@@ -243,10 +250,32 @@ try
         "Missing booking rates do not become fabricated zero balances"
     );
     Check(
-        Status(rows, "control-Payables") == "Matched",
-        "Payable source balances match their control account"
+        Status(rows, "control-Payables") == "Review",
+        "Missing vendor-credit booking rates keep payable comparison in review"
     );
     Check(Status(rows, "statement-1") == "Matched", "Completed statement coverage uses the actual cutoff");
+    await new SqlCommand("""
+        INSERT accounting.JournalEntries VALUES
+            (9,1,'JE-INVOICE-2','2026-10-03','AED',1,50,50,'Posted','SalesInvoice','2'),
+            (10,1,'JE-VENDOR-CREDIT','2026-10-03','AED',1,5,5,'Posted','VendorCredit','1');
+        INSERT accounting.JournalEntryLines VALUES
+            (17,9,1,1,50,0,50,0),(18,9,1,8,0,50,0,50),
+            (19,10,1,2,5,0,5,0),(20,10,1,5,0,5,0,5);
+        INSERT sales.SalesInvoicePayments(Id,SalesInvoiceId,Currency,Amount,PaymentDate,Status,PaymentMode)
+            VALUES(3,1,'AED',7,'2026-10-03','Recorded','Cheque');
+        INSERT banking.BankTransactions VALUES(5,1,1,'Draft','2026-10-03',1,7);
+        INSERT banking.PaymentBankingLinks VALUES('Received',3,5);
+        INSERT sales.CustomerCreditApplications(TargetInvoiceId,Amount,AppliedAtUtc,SourceInvoiceId)
+            VALUES(2,1,'2026-10-03',1);
+        """,sql).ExecuteNonQueryAsync();
+    var bridged = await Report();
+    Check(Status(bridged,"control-Receivables") == "Matched" &&
+        bridged.Single(row => row!["id"]!.GetValue<string>() == "control-Receivables")!["expected"]!.GetValue<decimal>() == 130,
+        "Receivables exclude uncleared cheque settlement and include both sides of credit transfers");
+    Check(Status(bridged,"control-Payables") == "Matched" &&
+        bridged.Single(row => row!["id"]!.GetValue<string>() == "control-Payables")!["expected"]!.GetValue<decimal>() == 45,
+        "Payables include unapplied vendor credits once at their posted booking rate");
+    Check(Status(bridged,"posting-Customer payment-3") == "Pending", "Uncleared cheque remains Pending after balance reconciliation");
     await new SqlCommand("UPDATE expenses.BankAccounts SET OpeningBalance=120 WHERE Id=1", sql).ExecuteNonQueryAsync();
     Check(
         Status(await Report(), "bank-1") == "Review",
@@ -268,7 +297,7 @@ try
     using (var unknown = await client.GetAsync("/api/reconciliation-reports?companyId=999&asOf=2026-10-31"))
         Check(unknown.StatusCode == HttpStatusCode.NotFound, "Unknown companies are rejected");
     var sourceCount = (int)(await new SqlCommand("SELECT COUNT(*) FROM accounting.JournalEntries", sql).ExecuteScalarAsync())!;
-    Check(sourceCount == 8, "Running checks does not create or repair journal entries");
+    Check(sourceCount == 10, "Running checks does not create or repair journal entries");
     Console.WriteLine($"All {checks} reconciliation checks passed.");
 }
 finally

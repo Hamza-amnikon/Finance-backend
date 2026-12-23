@@ -1,0 +1,79 @@
+[
+  {
+    "category": "Telecom / electricity",
+    "count": 7,
+    "money_in": "0",
+    "money_out": "37731.1000",
+    "proposed_account": "5230"
+  },
+  {
+    "category": "Software / subscription",
+    "count": 9,
+    "money_in": "0",
+    "money_out": "162112.8800",
+    "proposed_account": "5290"
+  },
+  {
+    "category": "Tax payment - needs purpose",
+    "count": 1,
+    "money_in": "0",
+    "money_out": "24371.6900",
+    "proposed_account": ""
+  },
+  {
+    "category": "Supplier / other payment - needs purpose",
+    "count": 9,
+    "money_in": "0",
+    "money_out": "752571.6500",
+    "proposed_account": ""
+  },
+  {
+    "category": "Incoming transfer - needs purpose",
+    "count": 5,
+    "money_in": "7009478.5000",
+    "money_out": "0",
+    "proposed_account": ""
+  },
+  {
+    "category": "Cash / ATM transfer",
+    "count": 22,
+    "money_in": "66434.5600",
+    "money_out": "309919.7000",
+    "proposed_account": "1110"
+  },
+  {
+    "category": "Rent",
+    "count": 6,
+    "money_in": "0",
+    "money_out": "277553.1400",
+    "proposed_account": "5220"
+  },
+  {
+    "category": "Support services",
+    "count": 3,
+    "money_in": "0",
+    "money_out": "54132.1500",
+    "proposed_account": "5290"
+  },
+  {
+    "category": "Salary / wages",
+    "count": 62,
+    "money_in": "0",
+    "money_out": "3223837.8000",
+    "proposed_account": "5210"
+  },
+  {
+    "category": "Compensation - needs purpose",
+    "count": 3,
+    "money_in": "0",
+    "money_out": "670806.9700",
+    "proposed_account": ""
+  },
+  {
+    "category": "Project payment - needs purpose",
+    "count": 3,
+    "money_in": "0",
+    "money_out": "557142.7700",
+    "proposed_account": ""
+  }
+]

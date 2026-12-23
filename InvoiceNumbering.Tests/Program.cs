@@ -4,6 +4,12 @@ using SalesInvoiceService.API.Data;
 using SalesInvoiceService.API.Models;
 using SalesInvoiceService.API.Repositories;
 
+if (args.Contains("--quotation-checks"))
+{
+    QuotationNumberChecks.Run();
+    return;
+}
+
 var databaseName = "InvoiceNumberingChecks_" + Guid.NewGuid().ToString("N");
 var connection = $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;TrustServerCertificate=True";
 var options = new DbContextOptionsBuilder<SalesInvoiceDbContext>()

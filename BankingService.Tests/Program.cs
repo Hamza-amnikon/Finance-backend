@@ -7,6 +7,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+if (args.Contains("--cash-expense-checks"))
+{
+    await CashExpenseChecks.RunAsync();
+    return;
+}
+
 var server = Environment.GetEnvironmentVariable("BANKING_TEST_SERVER") ?? @"(localdb)\MSSQLLocalDB";
 var database = "FinanceBranchBankingChecks_" + Guid.NewGuid().ToString("N");
 var connection = new SqlConnectionStringBuilder
@@ -335,6 +341,7 @@ try
         "Repeated void processing does not reverse the journal twice"
     );
     await context.Database.ExecuteSqlInterpolatedAsync($"UPDATE purchases.PaymentsMade SET Status='Voided',VoidedDate={now} WHERE Id=5");
+    clock.Advance(TimeSpan.FromMinutes(1));
     await service.RunOnceAsync(default);
     Check(
         (await Link("Made", 5)).AccountingState == "Reversed" &&
@@ -383,7 +390,7 @@ try
         "INSERT INTO amnikon.Branches VALUES ('Unknown branch', 20, 1)");
     await service.ProcessAsync("Made", 8, default);
     context.ChangeTracker.Clear();
-    Check((await Link("Made", 8)).State == "Posted", "Missing route can be repaired and safely retried");
+    Check((await Link("Made", 8)).State == "Draft", "Repaired route retries safely and still respects the completed bank period");
     Console.WriteLine($"{checks} branch payment banking checks passed. No existing Finance data modified.");
 }
 finally
@@ -402,7 +409,14 @@ finally
 
 class CheckClock : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => new DateTimeOffset(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
+    private DateTimeOffset _now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
+
+    public override DateTimeOffset GetUtcNow() => _now;
+
+    public void Advance(TimeSpan duration)
+    {
+        _now += duration;
+    }
 }
 
 class CheckAccountingService : IPaymentAccountingApiService

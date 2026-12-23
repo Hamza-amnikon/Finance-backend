@@ -65,7 +65,7 @@ namespace SalesInvoiceService.API.Controllers
             {
                 return StatusCode(503, new
                 {
-                    message = "Estimate or client service is unavailable. Retry the same request later."
+                    message = "Quotation or client service is unavailable. Retry the same request later."
                 });
             }
             catch (Exception exception)

@@ -131,6 +131,7 @@ namespace ExpenseService.API.Services
                     Date = row.Date,
                     Supplier = row.Supplier,
                     Category = row.Category,
+                    IsPettyCashFunding = row.IsPettyCashFunding,
                     Notes = row.Notes,
                     Amount = row.Amount,
                     Currency = row.Currency,
@@ -206,6 +207,12 @@ namespace ExpenseService.API.Services
             ExpenseDto dto,
             CancellationToken cancellationToken)
         {
+            if (dto.PaymentMode == "Cash")
+            {
+                dto.BankAccountId = null;
+                dto.BankAmount = null;
+            }
+
             ExpenseHelper.Validate(dto);
 
             if (!id.HasValue)
@@ -333,6 +340,7 @@ namespace ExpenseService.API.Services
             row.Date = dto.Date;
             row.Supplier = dto.Supplier.Trim();
             row.Category = dto.Category.Trim();
+            row.IsPettyCashFunding = dto.IsPettyCashFunding;
             row.Notes = dto.Notes?.Trim() ?? "";
             row.Amount = dto.Amount;
             row.Currency = dto.Currency;
@@ -401,11 +409,12 @@ namespace ExpenseService.API.Services
             ExpenseDto dto)
         {
             return row.CompanyId == dto.CompanyId &&
-                row.BankAccountId == dto.BankAccountId &&
+                (dto.PaymentMode == "Cash" || row.BankAccountId == dto.BankAccountId) &&
                 row.PaymentMode == (dto.PaymentMode?.Trim() ?? "") &&
                 row.Date == dto.Date &&
                 row.Supplier == dto.Supplier.Trim() &&
                 row.Category == dto.Category.Trim() &&
+                row.IsPettyCashFunding == dto.IsPettyCashFunding &&
                 row.Notes == (dto.Notes?.Trim() ?? "") &&
                 row.Amount == dto.Amount &&
                 row.Currency == dto.Currency &&
@@ -436,6 +445,7 @@ namespace ExpenseService.API.Services
                 Date = row.Date,
                 Supplier = row.Supplier,
                 Category = row.Category,
+                IsPettyCashFunding = row.IsPettyCashFunding,
                 Notes = row.Notes,
                 Amount = row.Amount,
                 Currency = row.Currency,

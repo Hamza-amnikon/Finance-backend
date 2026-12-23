@@ -1,6 +1,7 @@
 using SalesInvoiceService.API.DTOs;
 using SalesInvoiceService.API.Models;
 using SalesInvoiceService.API.Repositories;
+using SparkFinance.Validation;
 
 namespace SalesInvoiceService.API.Services
 {
@@ -53,6 +54,11 @@ namespace SalesInvoiceService.API.Services
             var notes = Clean(dto.Notes);
             var bankCurrency = Clean(dto.BankCurrency)
                 .ToUpperInvariant();
+
+            if (!ChequeNumberValidation.IsValid(paymentModeName, reference))
+            {
+                throw new ArgumentException(ChequeNumberValidation.ErrorMessage);
+            }
 
             if (string.IsNullOrWhiteSpace(reference))
             {

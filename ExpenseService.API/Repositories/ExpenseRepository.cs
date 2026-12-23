@@ -125,8 +125,20 @@ namespace ExpenseService.API.Repositories
                     .OriginalValue = rowVersion!;
             }
 
-            await _context.SaveChangesAsync(
-                cancellationToken);
+            var fundingChanged = expense.IsPettyCashFunding ||
+                (_context.Entry(expense).State != EntityState.Added && _context.Entry(expense).OriginalValues.GetValue<bool>(nameof(Expense.IsPettyCashFunding)));
+            if (fundingChanged)
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+                await ExpenseService.API.Services.PettyCashService.LockAsync(_context, expense.CompanyId, expense.Currency, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+                await ExpenseService.API.Services.PettyCashService.ValidateBalanceAsync(_context, expense.CompanyId, expense.Currency, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            else
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
         }
     }
 }

@@ -1,0 +1,31 @@
+{
+  "contributionToExpenses": 20000,
+  "contributionToNetCosts": 20000,
+  "contributionToPayments": 0,
+  "groups": [
+    {
+      "group": "Month",
+      "label": "2026-12",
+      "contribution": 20000,
+      "currency": "INR"
+    },
+    {
+      "group": "Category",
+      "label": "Milk",
+      "contribution": 20000,
+      "currency": "INR"
+    },
+    {
+      "group": "Supplier",
+      "label": "Blinkit",
+      "contribution": 20000,
+      "currency": "INR"
+    },
+    {
+      "group": "Branch",
+      "label": "Turbhe",
+      "contribution": 20000,
+      "currency": "INR"
+    }
+  ]
+}

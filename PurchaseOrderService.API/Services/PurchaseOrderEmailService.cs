@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using MailKit.Security;
 using MimeKit;
+using SparkFinance.Documents;
 using PurchaseOrderService.API.DTOs;
 using PurchaseOrderService.API.Models;
 
@@ -68,11 +69,8 @@ namespace PurchaseOrderService.API.Services
                     $"The total is {order.Currency} {order.GrandTotal:N2}.\n\n" +
                     $"Regards,\n{companyName}"
             };
-            var safeNumber = order.PurchaseOrderNumber!
-                .Replace('/', '-')
-                .Replace('\\', '-');
             body.Attachments.Add(
-                $"Purchase-Order-{safeNumber}.pdf",
+                PdfAttachmentName.Create("Purchase Order", order.PurchaseOrderNumber!),
                 _pdfRenderer.Render(order, branch),
                 ContentType.Parse("application/pdf"));
             message.Body = body.ToMessageBody();

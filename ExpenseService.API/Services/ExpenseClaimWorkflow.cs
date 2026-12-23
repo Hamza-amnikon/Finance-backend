@@ -15,6 +15,15 @@ namespace ExpenseService.API.Services
             return mode;
         }
 
+        public static void ValidateBankDebit(decimal claimAmount, decimal? bankAmount)
+        {
+            if (bankAmount.HasValue && bankAmount.Value != claimAmount)
+            {
+                throw new ValidationException(
+                    "Actual bank debit must equal the expense claim amount.");
+            }
+        }
+
         public static bool IsOwner(string owner, string actor) =>
             string.Equals(owner.Trim(), actor.Trim(), StringComparison.OrdinalIgnoreCase);
 

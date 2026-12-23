@@ -28,6 +28,8 @@ builder.Services.AddHttpClient<FinanceCompanyAccess>(client =>
 });
 builder.Services.AddScoped<ExpenseAccessFilter>();
 builder.Services.AddScoped<ExpenseClaimAccessFilter>();
+builder.Services.AddScoped<PettyCashAccessFilter>();
+builder.Services.AddScoped<PettyCashService>();
 builder.Services.AddOpenApi();
 
 var connectionString = builder.Configuration

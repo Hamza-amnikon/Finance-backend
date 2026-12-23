@@ -31,11 +31,11 @@ namespace SalesInvoiceService.API.Services
             try
             {
                 return await response.Content.ReadFromJsonAsync<EstimateForInvoiceDto>(cancellationToken: cancellationToken)
-                    ?? throw new HttpRequestException("Estimate service returned an empty response.");
+                    ?? throw new HttpRequestException("Quotation service returned an empty response.");
             }
             catch (System.Text.Json.JsonException exception)
             {
-                throw new HttpRequestException("Estimate service returned invalid data.", exception);
+                throw new HttpRequestException("Quotation service returned invalid data.", exception);
             }
         }
     }

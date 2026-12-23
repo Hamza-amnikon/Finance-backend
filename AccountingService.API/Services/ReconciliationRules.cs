@@ -11,7 +11,8 @@ namespace AccountingService.API.Services
         ) => decimal.Round(actual - expected, precision, MidpointRounding.AwayFromZero) == 0m;
         public static ReconciliationCheckDto Posting(
             ReconciliationDocumentRow row,
-            int? precision
+            int? precision,
+            bool awaitingChequeClearance = false
         )
         {
             var result = new ReconciliationCheckDto
@@ -24,7 +25,12 @@ namespace AccountingService.API.Services
                 Expected = row.Total,
                 Link = row.Kind == "Sales invoice" ? $"/sales/invoices?invoiceId={row.Id}" : row.Kind == "Purchase bill" ? $"/purchases/bills/{row.Id}" : null
             };
-            if (row.PostingCount == 0)
+            if (row.PostingCount == 0 && awaitingChequeClearance)
+            {
+                result.Status = "Pending";
+                result.Explanation = "Cheque is awaiting clearance. Its bank transaction is Draft, so no posted payment journal is expected yet.";
+            }
+            else if (row.PostingCount == 0)
             {
                 result.Status = "Issue";
                 result.Explanation = "No corresponding accounting journal dated on or before the cutoff was found.";

@@ -1,0 +1,112 @@
+{
+  "BaselineHash": "E04BB6A42F997C5506A37DED39C1F6AAEA6A3C740C36D839F459B8219E7B424A",
+  "Mappings": [
+    {
+      "Kind": "EST",
+      "Id": 1,
+      "OldNumber": "EST-01-2026-000001",
+      "NewNumber": "QTN-01-2026-000001"
+    },
+    {
+      "Kind": "EST",
+      "Id": 2,
+      "OldNumber": "EST-02-2026-000001",
+      "NewNumber": "QTN-02-2026-000001"
+    },
+    {
+      "Kind": "EST",
+      "Id": 3,
+      "OldNumber": "EST-02-2026-000002",
+      "NewNumber": "QTN-02-2026-000002"
+    },
+    {
+      "Kind": "EST",
+      "Id": 4,
+      "OldNumber": "EST-02-2026-000003",
+      "NewNumber": "QTN-02-2026-000003"
+    },
+    {
+      "Kind": "EST",
+      "Id": 5,
+      "OldNumber": "EST-02-2026-000004",
+      "NewNumber": "QTN-02-2026-000004"
+    }
+  ],
+  "Patches": [
+    {
+      "Table": "banking.PaymentBankingLinks",
+      "Id": 12,
+      "Column": "PaymentNumber",
+      "Before": "PAY-000009",
+      "After": "PAY-02-2026-000007"
+    },
+    {
+      "Table": "estimates.SalesEstimates",
+      "Id": 1,
+      "Column": "EstimateNumber",
+      "Before": "EST-01-2026-000001",
+      "After": "QTN-01-2026-000001"
+    },
+    {
+      "Table": "estimates.SalesEstimates",
+      "Id": 2,
+      "Column": "EstimateNumber",
+      "Before": "EST-02-2026-000001",
+      "After": "QTN-02-2026-000001"
+    },
+    {
+      "Table": "estimates.SalesEstimates",
+      "Id": 3,
+      "Column": "EstimateNumber",
+      "Before": "EST-02-2026-000002",
+      "After": "QTN-02-2026-000002"
+    },
+    {
+      "Table": "estimates.SalesEstimates",
+      "Id": 4,
+      "Column": "EstimateNumber",
+      "Before": "EST-02-2026-000003",
+      "After": "QTN-02-2026-000003"
+    },
+    {
+      "Table": "estimates.SalesEstimates",
+      "Id": 5,
+      "Column": "EstimateNumber",
+      "Before": "EST-02-2026-000004",
+      "After": "QTN-02-2026-000004"
+    },
+    {
+      "Table": "sales.SalesInvoices",
+      "Id": 8,
+      "Column": "SourceEstimateNumber",
+      "Before": "EST-02-2026-000002",
+      "After": "QTN-02-2026-000002"
+    },
+    {
+      "Table": "sales.SalesInvoices",
+      "Id": 9,
+      "Column": "SourceEstimateNumber",
+      "Before": "EST-02-2026-000003",
+      "After": "QTN-02-2026-000003"
+    }
+  ],
+  "Counters": {
+    "BILL-02-2026": 3,
+    "CDN-02-2026": 3,
+    "CN-02-2026": 3,
+    "EST-01-2026": 1,
+    "EST-02-2026": 4,
+    "INV-01-2026": 4,
+    "INV-02-2026": 5,
+    "PAY-01-2026": 2,
+    "PAY-02-2026": 9,
+    "PM-02-2026": 2,
+    "PMT-02-2026": 2,
+    "PO-02-2026": 3,
+    "PUR-02-2026": 3,
+    "QTN-01-2026": 1,
+    "QTN-02-2026": 4,
+    "VC-02-2026": 1,
+    "VCN-02-2026": 1
+  }
+}

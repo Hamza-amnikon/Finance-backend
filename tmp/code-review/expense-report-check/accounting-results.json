@@ -1,0 +1,97 @@
+{
+  "Company": "Amnikon - Turbhe",
+  "From": "2026-12-01",
+  "To": "2026-12-18",
+  "Journal": "EXP-CASH-3",
+  "CashLedger": {
+    "PeriodDebit": 0.0000,
+    "PeriodCredit": 20000.0000,
+    "ClosingBalance": 20000.0000,
+    "ClosingBalanceSide": "Credit"
+  },
+  "ExpenseLedger": {
+    "PeriodDebit": 20000.0000,
+    "PeriodCredit": 0.0000
+  },
+  "Trial": {
+    "IsBalanced": true,
+    "Difference": 0.0000,
+    "cashTrial": {
+      "AccountId": 336,
+      "AccountCode": "1110",
+      "AccountName": "Cash on Hand",
+      "AccountType": "Asset",
+      "NormalBalance": "Debit",
+      "ParentAccountId": 335,
+      "ParentAccountCode": "1100",
+      "ParentAccountName": "Current Assets",
+      "IsControlAccount": false,
+      "IsSystemAccount": true,
+      "DebitMovement": 0.0000,
+      "CreditMovement": 20000.0000,
+      "DebitBalance": 0,
+      "CreditBalance": 20000.0000
+    },
+    "expenseTrial": {
+      "AccountId": 381,
+      "AccountCode": "5290",
+      "AccountName": "General Expenses",
+      "AccountType": "Expense",
+      "NormalBalance": "Debit",
+      "ParentAccountId": 371,
+      "ParentAccountCode": "5200",
+      "ParentAccountName": "Operating Expenses",
+      "IsControlAccount": false,
+      "IsSystemAccount": true,
+      "DebitMovement": 20000.0000,
+      "CreditMovement": 0.0000,
+      "DebitBalance": 20000.0000,
+      "CreditBalance": 0
+    }
+  },
+  "ProfitLoss": {
+    "GeneralExpenses": 20000.0000,
+    "Expenses": 20000.0000,
+    "Profit": 324500.0000
+  },
+  "BalanceSheet": {
+    "CashOnHand": -20000.0000,
+    "BalanceDifference": 0.0000
+  },
+  "CashMovement": {
+    "CashOpening": 0.0000,
+    "CashDebits": 116918.0000,
+    "CashCredits": 26000.0000,
+    "CashClosing": 90918.0000
+  },
+  "BankNetFromEXP3": 0.0000,
+  "ReconciliationForEXP3": [
+    {
+      "Id": "posting-Recorded expense-3",
+      "Group": "Posting completeness",
+      "Title": "Recorded expense",
+      "Reference": "12345",
+      "Status": "Matched",
+      "Currency": "INR",
+      "Expected": 20000.0000,
+      "Actual": 20000.0000,
+      "Difference": 0.0000,
+      "Explanation": "One posted source journal was found and its document-currency total agrees. Account allocation still requires review.",
+      "Link": null
+    },
+    {
+      "Id": "journal-27",
+      "Group": "Journal integrity",
+      "Title": "Journal headers, lines and ownership",
+      "Reference": "EXP-CASH-3",
+      "Status": "Matched",
+      "Currency": "INR",
+      "Expected": 0,
+      "Actual": 0.0000,
+      "Difference": 0.0000,
+      "Explanation": "2 lines; 0 account/company ownership errors. Checks header/line agreement and balance in document and company currencies.",
+      "Link": "/accounting/journal-entries"
+    }
+  ],
+  "OtherReconciliationIssues": 7
+}

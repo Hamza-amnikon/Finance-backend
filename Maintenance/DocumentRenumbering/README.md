@@ -1,21 +1,31 @@
-# Existing document numbering
+# Quotation numbering upgrade
 
-This SQL Server maintenance utility applies `TYPE-BRANCH-YEAR-SEQUENCE` to previously numbered documents. It reads the invoice service's configured development connection. Run it from the backend root while the backend services are stopped.
+The sales quotation UI and documents use `Quotation` and new numbers use `QTN`.
+Existing API routes, database column names and record IDs remain compatible.
+
+Use the existing maintenance command to upgrade stored `EST` numbers and linked
+invoice references. Run it with the services stopped and use a new backup folder:
 
 ```powershell
-dotnet run --project Maintenance/DocumentRenumbering --configuration Release -- prepare .artifacts/existing-document-renumbering
-dotnet run --project Maintenance/DocumentRenumbering --configuration Release -- verify .artifacts/existing-document-renumbering
-dotnet run --project Maintenance/DocumentRenumbering --configuration Release -- apply .artifacts/existing-document-renumbering
+dotnet run --project Maintenance/DocumentRenumbering -- prepare <backup-folder> --prefixes-only
+dotnet run --project Maintenance/DocumentRenumbering -- verify <backup-folder> --prefixes-only
+dotnet run --project Maintenance/DocumentRenumbering -- apply <backup-folder> --prefixes-only
 ```
 
-`prepare` saves the original rows, a CSV mapping, and a checked update plan without changing data. `verify` runs the complete plan in a transaction, checks every changed value and all remaining values, then rolls back. `apply` repeats those checks and commits. If the records have changed since preparation, the utility refuses to apply the old plan. Choose a fresh backup directory to prepare another plan.
+The command reads the invoice service's configured development connection through
+user secrets. Preparation saves the original records and an old-to-new number map.
+Verification performs the changes in a transaction and rolls back. Application
+requires the same baseline and verifies references, sequence counters, record
+counts and financial values before committing. Duplicate destination numbers stop
+the upgrade. The `QTN` counter retains the highest existing `EST` or `QTN` sequence.
 
-Banking worker retry scheduling timestamps are excluded from the stale-plan comparison; these operational timestamps are captured again and preserved during each transaction. All business fields remain checked.
+`--prefixes-only` retains every branch code, year and six-digit sequence. It also
+supports the existing credit note, purchase order and payment prefix upgrades, so
+review the prepared map before applying it. Re-running an upgrade does not
+renumber documents that already use the current prefixes.
 
-Documents already using the new format retain their numbers. Older numbers receive the next available sequence within their document type, branch code, and document year, ordered by document date and record ID. Drafts without final numbers remain drafts. Counters advance past all assigned numbers.
+Run the isolated plan checks without opening the live database:
 
-The current prefixes are `EST`, `INV`, `CDN`, `PAY`, `PUR`, `BILL`, `VCN`, and `PMT`. To update only the former `CN`, `PO`, `VC`, and `PM` prefixes while preserving the entire branch/year/sequence suffix, add `--prefixes-only` to each prepare, verify, and apply command. Use a fresh backup folder. Existing counter high-water marks carry forward to the new prefix scopes; old scope rows remain reserved so older sequences are not accidentally reused.
-
-Converted estimate and purchase order references, vendor payment bill references, vendor credit applications, banking links, bank descriptions, and ledger source references are updated together. IDs, dates, statuses, amounts, financial balances, imported bank statement data, vendor-issued invoice/credit references, and historical audit records are preserved. SQL row versions advance for updated records, so refresh open edit forms afterward.
-
-Keep the backup directory local; it contains saved financial document data. `before-backup.json`, `old-to-new-numbers.csv`, `renumbering-plan.json`, `after-verified.json`, and `committed.txt` identify the exact completed run.
+```powershell
+dotnet run --project InvoiceNumbering.Tests -- --quotation-checks
+```

@@ -56,7 +56,7 @@ internal static class DocumentNumberingChecks
         var estimateVersion = estimate.RowVersion.ToArray();
         estimates.ChangeTracker.Clear();
         var sent = await estimateRepository.ChangeStatusAsync(estimate.Id, E.SalesEstimateStatus.Sent, estimateVersion, default);
-        check(sent!.EstimateNumber == "EST-02-2026-000001", "Sending an estimate saves the new format.");
+        check(sent!.EstimateNumber == "QTN-02-2026-000001", "Sending an estimate saves the new format.");
         var retriedEstimate = await estimateRepository.ChangeStatusAsync(estimate.Id, E.SalesEstimateStatus.Sent, sent.RowVersion, default);
         check(retriedEstimate!.EstimateNumber == sent.EstimateNumber, "Retrying estimate send preserves its number.");
 
@@ -172,14 +172,14 @@ internal static class DocumentNumberingChecks
 
         await using (var transaction = await invoices.Database.BeginTransactionAsync())
         {
-            var tentative = await DocumentNumbering.NextAsync(invoices, "EST", branch, date, default);
-            check(tentative == "EST-02-2026-000002", "Each document type has its own independent sequence.");
+            var tentative = await DocumentNumbering.NextAsync(invoices, "QTN", branch, date, default);
+            check(tentative == "QTN-02-2026-000002", "Each document type has its own independent sequence.");
             await transaction.RollbackAsync();
         }
         await using (var transaction = await invoices.Database.BeginTransactionAsync())
         {
-            var afterRollback = await DocumentNumbering.NextAsync(invoices, "EST", branch, date, default);
-            check(afterRollback == "EST-02-2026-000002", "A failed transaction rolls back its number allocation.");
+            var afterRollback = await DocumentNumbering.NextAsync(invoices, "QTN", branch, date, default);
+            check(afterRollback == "QTN-02-2026-000002", "A failed transaction rolls back its number allocation.");
             await transaction.RollbackAsync();
         }
         await ExistingDocumentRenumberingChecks.RunAsync(connection, check);

@@ -131,6 +131,9 @@ namespace ExpenseService.API.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("IsPettyCashFunding")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
@@ -138,6 +141,11 @@ namespace ExpenseService.API.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<decimal>("Rate")
                         .HasPrecision(18, 6)
@@ -155,11 +163,6 @@ namespace ExpenseService.API.Migrations
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
-
-                    b.Property<string>("PaymentMode")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Reference")
                         .IsRequired()
@@ -201,7 +204,7 @@ namespace ExpenseService.API.Migrations
 
                     b.ToTable("Expenses", "expenses", t =>
                         {
-                            t.HasCheckConstraint("CK_Expense_Account", "[Status] <> 'Recorded' OR [BankAccountId] IS NOT NULL");
+                            t.HasCheckConstraint("CK_Expense_Account", "[Status] <> 'Recorded' OR [PaymentMode] = 'Cash' OR [BankAccountId] IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Expense_Amount", "[Amount] > 0");
 
@@ -299,15 +302,15 @@ namespace ExpenseService.API.Migrations
                     b.Property<int?>("PaymentAccountId")
                         .HasColumnType("int");
 
-                    b.Property<string>("PaymentReference")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<string>("PaymentMode")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PaymentReference")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Purpose")
                         .IsRequired()
@@ -468,6 +471,110 @@ namespace ExpenseService.API.Migrations
                     b.ToView("CurrencyMasters", "sales");
                 });
 
+            modelBuilder.Entity("ExpenseService.API.Models.PettyCashSpending", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PaidTo")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte[]>("ReceiptContent")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ReceiptContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ReceiptName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("VoidReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("VoidedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("CompanyId", "Currency", "Date");
+
+                    b.ToTable("PettyCashSpendings", "expenses", t =>
+                        {
+                            t.HasCheckConstraint("CK_PettyCashSpending_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_PettyCashSpending_Status", "[Status] IN ('Recorded','Voided')");
+                        });
+                });
+
             modelBuilder.Entity("ExpenseService.API.Models.Receipt", b =>
                 {
                     b.Property<int>("ExpenseId")
@@ -546,6 +653,15 @@ namespace ExpenseService.API.Migrations
                         .WithMany("Receipts")
                         .HasForeignKey("ExpenseClaimId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseService.API.Models.PettyCashSpending", b =>
+                {
+                    b.HasOne("ExpenseService.API.Models.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

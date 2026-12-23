@@ -23,7 +23,7 @@ namespace SalesEstimateService.API.Repositories
             if (estimate.Status != SalesEstimateStatus.Draft)
             {
                 throw new InvalidOperationException(
-                    "A new estimate must be a draft.");
+                    "A new quotation must be a draft.");
             }
 
             _context.SalesEstimates.Add(estimate);
@@ -57,7 +57,7 @@ namespace SalesEstimateService.API.Repositories
         {
             if (page < 1 || pageSize < 1 || pageSize > 100)
             {
-                throw new ArgumentException("Invalid estimate pagination.");
+                throw new ArgumentException("Invalid quotation pagination.");
             }
 
             var query = _context.SalesEstimates.AsNoTracking();
@@ -139,7 +139,7 @@ namespace SalesEstimateService.API.Repositories
 
             if (estimate.Status != SalesEstimateStatus.Accepted)
             {
-                throw new InvalidOperationException("Only accepted estimates can be converted.");
+                throw new InvalidOperationException("Only accepted quotations can be converted.");
             }
 
             if (!estimate.RowVersion.SequenceEqual(rowVersion))
@@ -176,7 +176,7 @@ namespace SalesEstimateService.API.Repositories
                 target != SalesEstimateStatus.Accepted &&
                 target != SalesEstimateStatus.Declined)
             {
-                throw new ArgumentException("Unsupported estimate action.");
+                throw new ArgumentException("Unsupported quotation action.");
             }
 
             await using var transaction = await _context.Database
@@ -208,7 +208,7 @@ namespace SalesEstimateService.API.Repositories
             if (estimate.Status != expected)
             {
                 throw new InvalidOperationException(
-                    "This action is not allowed for the current estimate status.");
+                    "This action is not allowed for the current quotation status.");
             }
 
             if (!estimate.RowVersion.SequenceEqual(rowVersion))
@@ -221,7 +221,7 @@ namespace SalesEstimateService.API.Repositories
             if (target == SalesEstimateStatus.Sent)
             {
                 estimate.EstimateNumber = await DocumentNumbering.NextAsync(
-                    _context, "EST", estimate.Branch, estimate.EstimateDate, cancellationToken);
+                    _context, "QTN", estimate.Branch, estimate.EstimateDate, cancellationToken);
                 estimate.SentDate = now;
             }
             else if (target == SalesEstimateStatus.Accepted)
@@ -258,7 +258,7 @@ namespace SalesEstimateService.API.Repositories
             if (estimate.Status != SalesEstimateStatus.Draft)
             {
                 throw new InvalidOperationException(
-                    "Only draft estimates can be edited.");
+                    "Only draft quotations can be edited.");
             }
 
             if (estimate.Items == null || estimate.Items.Count == 0 ||
@@ -285,7 +285,7 @@ namespace SalesEstimateService.API.Repositories
             if (stored.Status != SalesEstimateStatus.Draft)
             {
                 throw new InvalidOperationException(
-                    "Only draft estimates can be edited.");
+                    "Only draft quotations can be edited.");
             }
 
             stored.ClientId = estimate.ClientId;

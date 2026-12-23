@@ -1,5 +1,6 @@
 using SparkFinance.Database;
 using System.ComponentModel.DataAnnotations;
+using SparkFinance.Validation;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -142,6 +143,17 @@ namespace PaymentMadeService.API.Services
                 return await CheckRequestAsync(existing, fingerprint, cancellationToken);
             }
 
+            var mode = await _context.PaymentModes
+                .SingleOrDefaultAsync(
+                    row => row.Id == dto.PaymentModeId && row.IsActive,
+                    cancellationToken)
+                ?? throw new ArgumentException("Select an active payment mode.");
+
+            if (!ChequeNumberValidation.IsValid(mode.Name, dto.Reference))
+            {
+                throw new ArgumentException(ChequeNumberValidation.ErrorMessage);
+            }
+
             var bill = await GetBillBalanceAsync(dto.BillId, cancellationToken)
                 ?? throw new ArgumentException("The selected bill was not found.");
 
@@ -164,12 +176,6 @@ namespace PaymentMadeService.API.Services
                 throw new ArgumentException(
                     "Payment amount exceeds the bill currency's decimal precision.");
             }
-
-            var mode = await _context.PaymentModes
-                .SingleOrDefaultAsync(
-                    row => row.Id == dto.PaymentModeId && row.IsActive,
-                    cancellationToken)
-                ?? throw new ArgumentException("Select an active payment mode.");
 
             var payment = new PaymentMade
             {

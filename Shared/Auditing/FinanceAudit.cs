@@ -77,6 +77,7 @@ namespace SparkFinance.Auditing
             "Employee",
             "Category",
             "Amount",
+            "IsPettyCashFunding",
             "SubTotal",
             "DiscountTotal",
             "TaxTotal",

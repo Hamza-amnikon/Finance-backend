@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using MailKit.Security;
 using MimeKit;
+using SparkFinance.Documents;
 using BillService.API.DTOs;
 using BillService.API.Models;
 
@@ -59,11 +60,8 @@ namespace BillService.API.Services
                     $"The total is {bill.Currency} {bill.GrandTotal:N2}.\n\n" +
                     $"Regards,\n{companyName}"
             };
-            var safeNumber = bill.BillNumber!
-                .Replace('/', '-')
-                .Replace('\\', '-');
             body.Attachments.Add(
-                $"Bill-{safeNumber}.pdf",
+                PdfAttachmentName.Create("Bill", bill.BillNumber!),
                 _pdfRenderer.Render(bill, branch),
                 ContentType.Parse("application/pdf"));
             message.Body = body.ToMessageBody();

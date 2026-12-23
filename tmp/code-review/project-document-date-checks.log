@@ -1,0 +1,22 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\EstimateClientContactChecks.cs(50,56): warning CS8602: Dereference of a possibly null reference. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\EstimateClientContactChecks.cs(56,56): warning CS8602: Dereference of a possibly null reference. [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\TaxDocumentFlows.Tests\TaxDocumentFlows.Tests.csproj]
+PASS: SalesInvoiceService creates one VAT posting
+PASS: SalesInvoiceService preserves the configured tax amount, including three decimals
+PASS: SalesCreditNoteService creates one VAT posting
+PASS: SalesCreditNoteService preserves the configured tax amount, including three decimals
+PASS: BillService creates one VAT posting
+PASS: BillService preserves the configured tax amount, including three decimals
+PASS: Configured general VAT is reusable without a country switch: OM
+PASS: Configured general VAT is reusable without a country switch: ZZ
+PASS: SalesInvoiceService rejects an invalid VAT source for OM
+PASS: BillService rejects an invalid VAT source for OM
+PASS: SalesInvoiceService rejects an invalid VAT source for AE
+PASS: BillService rejects an invalid VAT source for IN
+PASS: SalesInvoiceService posts OUTPUT_CGST + OUTPUT_SGST
+PASS: SalesCreditNoteService posts OUTPUT_CGST + OUTPUT_SGST
+PASS: BillService posts INPUT_CGST + INPUT_SGST
+PASS: SalesInvoiceService posts OUTPUT_IGST
+PASS: BillService posts INPUT_IGST
+PASS: InvoicePdfRenderer uses DD MMM YYYY with English month names.
+PASS: PurchaseOrderPdfRenderer uses DD MMM YYYY with English month names.
+PASS: BillPdfRenderer uses DD MMM YYYY with English month names.

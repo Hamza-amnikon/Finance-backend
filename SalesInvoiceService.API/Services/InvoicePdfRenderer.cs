@@ -154,6 +154,7 @@ namespace SalesInvoiceService.API.Services
                     DiscountEnabled = item.DiscountEnabled,
                     DiscountAmount = item.DiscountAmount,
                     TaxRate = item.TaxRate,
+                    TaxAmount = item.TaxAmount,
                     LineTotal = item.LineTotal
                 }).ToList()
             };
@@ -192,7 +193,7 @@ namespace SalesInvoiceService.API.Services
 
             using var document = new PdfDocument();
             _document = document;
-            _document.Info.Title = $"{(creditNote != null ? "Credit Note" : isEstimate ? "Estimate" : "Invoice")} {invoice.InvoiceNumber}";
+            _document.Info.Title = $"{(creditNote != null ? "Credit Note" : isEstimate ? "Quotation" : "Invoice")} {invoice.InvoiceNumber}";
             AddPage();
 
             DrawHeader();
@@ -227,7 +228,7 @@ namespace SalesInvoiceService.API.Services
         {
             AddPage();
             Text(
-                $"{(_creditNote != null ? "Credit Note" : _isEstimate ? "Estimate" : "Invoice")} {_invoice.InvoiceNumber} (continued)",
+                $"{(_creditNote != null ? "Credit Note" : _isEstimate ? "Quotation" : "Invoice")} {_invoice.InvoiceNumber} (continued)",
                 Left,
                 32,
                 Right - Left,
@@ -336,7 +337,7 @@ namespace SalesInvoiceService.API.Services
                 : _creditNote != null
                     ? "CREDIT NOTE"
                     : _isEstimate
-                        ? "ESTIMATE"
+                        ? "QUOTATION"
                         : "INVOICE";
             var documentNumber = _paymentReceipt?.PaymentNumber ?? _invoice.InvoiceNumber!;
             var documentDate = _paymentReceipt?.PaymentDate ?? _invoice.InvoiceDate;
@@ -578,9 +579,7 @@ namespace SalesInvoiceService.API.Services
             {
                 var descriptionLines = Wrap(item.Description, descriptionWidth, _small);
                 var nameLines = Wrap(item.ServiceName, descriptionWidth, _strong);
-                var detailLines =
-                    (item.DiscountEnabled && item.DiscountAmount > 0 ? 1 : 0) +
-                    (item.TaxRate > 0 ? 1 : 0);
+                var detailLines = item.DiscountEnabled && item.DiscountAmount > 0 ? 1 : 0;
                 var height = Math.Max(
                     (UsesWordDocumentLayout ? 44 : 36) + Math.Max(0, detailLines - 1) * lineHeight,
                     16 + nameLines.Count * lineHeight + descriptionLines.Count * (UsesWordDocumentLayout ? 14 : 10));
@@ -606,13 +605,9 @@ namespace SalesInvoiceService.API.Services
                 if (item.DiscountEnabled && item.DiscountAmount > 0)
                 {
                     CenterText($"Discount: {Money(item.DiscountAmount)}", priceX, priceLine, priceWidth, _small);
-                    priceLine += lineHeight;
                 }
-                if (item.TaxRate > 0)
-                {
-                    CenterText($"Tax: {item.TaxRate:0.##}%", priceX, priceLine, priceWidth, _small);
-                }
-                CenterText(Money(item.LineTotal), totalX, _y + 7, totalWidth, UsesWordDocumentLayout ? _body : _strong);
+                var displayTotal = item.LineTotal - item.TaxAmount;
+                CenterText(Money(displayTotal), totalX, _y + 7, totalWidth, UsesWordDocumentLayout ? _body : _strong);
                 _y += height;
             }
 
@@ -843,7 +838,7 @@ namespace SalesInvoiceService.API.Services
 
         private static string Date(DateOnly date)
         {
-            return date.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture);
+            return date.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
         }
 
         private double DrawDocumentNumber(string number, double x, double y, double width)

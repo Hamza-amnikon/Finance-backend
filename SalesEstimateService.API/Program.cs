@@ -92,7 +92,7 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint(
             "/openapi/v1.json",
-            "Sales Estimate API v1");
+            "Sales Quotation API v1");
     });
 }
 

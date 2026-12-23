@@ -1,0 +1,98 @@
+{
+  "Expense": {
+    "Id": 3,
+    "CompanyId": 2,
+    "Amount": 20000.0000,
+    "Currency": "INR",
+    "Status": "Recorded",
+    "PaymentMode": "Cash",
+    "BankAccountId": 2
+  },
+  "TotalExpenseRecords": 3,
+  "Link": {
+    "Id": 15,
+    "Source": "Expense",
+    "SourcePaymentId": 3,
+    "SourceRequestId": "99fc21f9-0a99-4e72-a2ee-7ebc7f1ebfff",
+    "PaymentNumber": "EXP-000003",
+    "Branch": "",
+    "Currency": "INR",
+    "Amount": 20000.0000,
+    "BankTransactionId": 203,
+    "ReversalTransactionId": 204,
+    "AccountingJournalEntryId": 27,
+    "AccountingState": "Posted",
+    "AccountingMessage": "",
+    "State": "Reversed",
+    "Message": "Cash expense: Cash on Hand credited; no bank withdrawal.",
+    "UpdatedAtUtc": "2026-12-17T18:10:02.5491156",
+    "NextAttemptAtUtc": "2026-12-17T18:11:02.5491156"
+  },
+  "Journal": [
+    {
+      "Id": 27,
+      "Status": "Posted",
+      "TotalDebit": 20000.0000,
+      "TotalCredit": 20000.0000,
+      "AccountId": 381,
+      "Code": "5290",
+      "Name": "General Expenses",
+      "DebitAmount": 20000.0000,
+      "CreditAmount": 0.0000
+    },
+    {
+      "Id": 27,
+      "Status": "Posted",
+      "TotalDebit": 20000.0000,
+      "TotalCredit": 20000.0000,
+      "AccountId": 336,
+      "Code": "1110",
+      "Name": "Cash on Hand",
+      "DebitAmount": 0.0000,
+      "CreditAmount": 20000.0000
+    }
+  ],
+  "Bank": [
+    {
+      "Id": 203,
+      "CompanyId": 2,
+      "BankAccountId": 2,
+      "Status": "Posted",
+      "Direction": 2,
+      "Amount": 20000.0000,
+      "Currency": "INR",
+      "ReversalOfTransactionId": null
+    },
+    {
+      "Id": 204,
+      "CompanyId": 2,
+      "BankAccountId": 2,
+      "Status": "Posted",
+      "Direction": 1,
+      "Amount": 20000.0000,
+      "Currency": "INR",
+      "ReversalOfTransactionId": 203
+    }
+  ],
+  "CashAccount": [
+    {
+      "Id": 336,
+      "Code": "1110",
+      "Name": "Cash on Hand",
+      "SystemKey": "CASH_ON_HAND",
+      "Type": "Asset",
+      "IsActive": true,
+      "IsPostingAccount": true
+    },
+    {
+      "Id": 381,
+      "Code": "5290",
+      "Name": "General Expenses",
+      "SystemKey": "GENERAL_EXPENSES",
+      "Type": "Expense",
+      "IsActive": true,
+      "IsPostingAccount": true
+    }
+  ],
+  "ReconciliationMatches": 0
+}

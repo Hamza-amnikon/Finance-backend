@@ -3,6 +3,7 @@ using System.Net.Mail;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using SparkFinance.Documents;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
@@ -69,7 +70,7 @@ namespace SalesInvoiceService.API.Services
             message.Subject = paymentReceipt != null
                 ? $"Payment receipt {paymentReceipt.PaymentNumber} for invoice {invoice.InvoiceNumber}"
                 : isEstimate
-                ? $"Estimate {invoice.InvoiceNumber} from {invoice.Issuer.CompanyName}"
+                ? $"Quotation {invoice.InvoiceNumber} from {invoice.Issuer.CompanyName}"
                 : paymentNumber == null
                     ? $"Invoice {invoice.InvoiceNumber} from {invoice.Issuer.CompanyName}"
                     : $"Payment {paymentNumber} for invoice {invoice.InvoiceNumber}";
@@ -82,14 +83,14 @@ namespace SalesInvoiceService.API.Services
                       $"We received {paymentReceipt.Currency} {paymentReceipt.Amount:N2}.\n\n" +
                       $"Regards,\n{invoice.Issuer.CompanyName}"
                     : isEstimate
-                    ? $"Hello,\n\nPlease find estimate {invoice.InvoiceNumber} attached. " +
+                    ? $"Hello,\n\nPlease find quotation {invoice.InvoiceNumber} attached. " +
                       $"The total is {invoice.Currency} {invoice.GrandTotal:N2}, " +
-                      $"valid until {invoice.DueDate.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture)}.\n\n" +
+                      $"valid until {invoice.DueDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}.\n\n" +
                       $"Regards,\n{invoice.Issuer.CompanyName}"
                     : paymentNumber == null
                         ? $"Hello,\n\nPlease find invoice {invoice.InvoiceNumber} attached. " +
                           $"The total is {invoice.Currency} {invoice.GrandTotal:N2}, " +
-                          $"due on {invoice.DueDate.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture)}.\n\n" +
+                          $"due on {invoice.DueDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}.\n\n" +
                           $"Regards,\n{invoice.Issuer.CompanyName}"
                         : $"Hello,\n\nPlease find the invoice for payment {paymentNumber} " +
                           $"attached. This payment is {invoice.Currency} " +
@@ -97,12 +98,10 @@ namespace SalesInvoiceService.API.Services
                           $"Regards,\n{invoice.Issuer.CompanyName}"
             };
             var attachmentName = paymentReceipt != null
-                ? $"Payment-Receipt-{paymentReceipt.PaymentNumber.Replace('/', '-')}.pdf"
-                : isEstimate
-                ? $"Estimate-{invoice.InvoiceNumber.Replace('/', '-')}.pdf"
-                : paymentNumber == null
-                    ? "Invoice.pdf"
-                    : $"Invoice-Payment-{paymentNumber.Replace('/', '-')}.pdf";
+                ? PdfAttachmentName.Create("Payment Receipt", paymentReceipt.PaymentNumber)
+                : PdfAttachmentName.Create(
+                    isEstimate ? "Quotation" : "Invoice",
+                    invoice.InvoiceNumber!);
             body.Attachments.Add(attachmentName, pdf, ContentType.Parse("application/pdf"));
             message.Body = body.ToMessageBody();
 
@@ -170,11 +169,8 @@ namespace SalesInvoiceService.API.Services
                     $"The credit is {creditNote.Currency} {creditNote.GrandTotal:N2}.\n\n" +
                     $"Regards,\n{creditNote.Issuer.CompanyName}"
             };
-            var safeNumber = creditNote.CreditNoteNumber
-                .Replace('/', '-')
-                .Replace('\\', '-');
             body.Attachments.Add(
-                $"Credit-Note-{safeNumber}.pdf",
+                PdfAttachmentName.Create("Credit Note", creditNote.CreditNoteNumber),
                 pdf,
                 ContentType.Parse("application/pdf"));
             message.Body = body.ToMessageBody();

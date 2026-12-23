@@ -1,0 +1,56 @@
+{
+  "Expense": {
+    "Id": 3,
+    "CompanyId": 2,
+    "Amount": 20000.0000,
+    "Currency": "INR",
+    "Status": "Recorded",
+    "PaymentMode": "Cash",
+    "BankAccountId": 2
+  },
+  "TotalExpenseRecords": 3,
+  "Link": {
+    "Id": 15,
+    "Source": "Expense",
+    "SourcePaymentId": 3,
+    "SourceRequestId": "99fc21f9-0a99-4e72-a2ee-7ebc7f1ebfff",
+    "PaymentNumber": "EXP-000003",
+    "Branch": "",
+    "Currency": "INR",
+    "Amount": 20000.0000,
+    "BankTransactionId": 203,
+    "ReversalTransactionId": null,
+    "AccountingJournalEntryId": null,
+    "AccountingState": "Pending",
+    "AccountingMessage": "",
+    "State": "Posted",
+    "Message": "",
+    "UpdatedAtUtc": "2026-12-17T18:01:52.1137488",
+    "NextAttemptAtUtc": "2026-12-17T18:02:52.1137488"
+  },
+  "Journal": [],
+  "Bank": [
+    {
+      "Id": 203,
+      "CompanyId": 2,
+      "BankAccountId": 2,
+      "Status": "Posted",
+      "Direction": 2,
+      "Amount": 20000.0000,
+      "Currency": "INR",
+      "ReversalOfTransactionId": null
+    }
+  ],
+  "CashAccount": [
+    {
+      "Id": 336,
+      "Code": "1110",
+      "Name": "Cash on Hand",
+      "SystemKey": "CASH_ON_HAND",
+      "Type": "Asset",
+      "IsActive": true,
+      "IsPostingAccount": true
+    }
+  ],
+  "ReconciliationMatches": 0
+}

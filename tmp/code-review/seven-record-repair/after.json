@@ -1,0 +1,156 @@
+{
+  "Journals": [
+    {
+      "Id": 28,
+      "EntryNumber": "PB-REPAIR-4",
+      "EntryDate": "2026-12-06",
+      "Status": 1,
+      "Source": 5,
+      "SourceDocumentId": "4",
+      "TotalDebit": 3540.0000,
+      "TotalCredit": 3540.0000,
+      "Lines": [
+        {
+          "AccountId": 381,
+          "LineNumber": 1,
+          "DebitAmount": 3000.0000,
+          "CreditAmount": 0.0000,
+          "BaseDebitAmount": 3000.0000,
+          "BaseCreditAmount": 0.0000
+        },
+        {
+          "AccountId": 343,
+          "LineNumber": 2,
+          "DebitAmount": 270.0000,
+          "CreditAmount": 0.0000,
+          "BaseDebitAmount": 270.0000,
+          "BaseCreditAmount": 0.0000
+        },
+        {
+          "AccountId": 344,
+          "LineNumber": 3,
+          "DebitAmount": 270.0000,
+          "CreditAmount": 0.0000,
+          "BaseDebitAmount": 270.0000,
+          "BaseCreditAmount": 0.0000
+        },
+        {
+          "AccountId": 352,
+          "LineNumber": 4,
+          "DebitAmount": 0.0000,
+          "CreditAmount": 3540.0000,
+          "BaseDebitAmount": 0.0000,
+          "BaseCreditAmount": 3540.0000
+        }
+      ]
+    },
+    {
+      "Id": 29,
+      "EntryNumber": "VC-REPAIR-1",
+      "EntryDate": "2026-12-03",
+      "Status": 1,
+      "Source": 10,
+      "SourceDocumentId": "1",
+      "TotalDebit": 1000.0000,
+      "TotalCredit": 1000.0000,
+      "Lines": [
+        {
+          "AccountId": 352,
+          "LineNumber": 1,
+          "DebitAmount": 1000.0000,
+          "CreditAmount": 0.0000,
+          "BaseDebitAmount": 1000.0000,
+          "BaseCreditAmount": 0.0000
+        },
+        {
+          "AccountId": 381,
+          "LineNumber": 2,
+          "DebitAmount": 0.0000,
+          "CreditAmount": 1000.0000,
+          "BaseDebitAmount": 0.0000,
+          "BaseCreditAmount": 1000.0000
+        }
+      ]
+    },
+    {
+      "Id": 30,
+      "EntryNumber": "EXP-BANK-2",
+      "EntryDate": "2026-12-01",
+      "Status": 1,
+      "Source": 7,
+      "SourceDocumentId": "2",
+      "TotalDebit": 500.0000,
+      "TotalCredit": 500.0000,
+      "Lines": [
+        {
+          "AccountId": 381,
+          "LineNumber": 1,
+          "DebitAmount": 500.0000,
+          "CreditAmount": 0.0000,
+          "BaseDebitAmount": 500.0000,
+          "BaseCreditAmount": 0.0000
+        },
+        {
+          "AccountId": 378,
+          "LineNumber": 2,
+          "DebitAmount": 0.0000,
+          "CreditAmount": 500.0000,
+          "BaseDebitAmount": 0.0000,
+          "BaseCreditAmount": 500.0000
+        }
+      ]
+    }
+  ],
+  "BillItems": [
+    {
+      "Id": 4,
+      "BillId": 4,
+      "AccountCode": "5290",
+      "LineSubTotal": 3000.0000,
+      "DiscountAmount": 0.0000,
+      "TaxAmount": 540.0000,
+      "LineTotal": 3540.0000
+    }
+  ],
+  "Counts": {
+    "Expenses": 3,
+    "Bills": 4,
+    "Credits": 1,
+    "CustomerPayments": 11,
+    "BankTransactions": 204
+  },
+  "Cheques": [
+    {
+      "Id": 3,
+      "PaymentNumber": "PAY-02-2026-000002",
+      "Amount": 106.2000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    },
+    {
+      "Id": 8,
+      "PaymentNumber": "PAY-02-2026-000006",
+      "Amount": 200.0000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    },
+    {
+      "Id": 9,
+      "PaymentNumber": "PAY-02-2026-000007",
+      "Amount": 200.0000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    },
+    {
+      "Id": 10,
+      "PaymentNumber": "PAY-02-2026-000008",
+      "Amount": 35400.0000,
+      "Status": "Recorded",
+      "BankStatus": "Draft",
+      "AccountingJournalEntryId": null
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+
+> finance-frontend@0.0.0 build
+> vite build --outDir C:/Users/2020023/MahinoorCode/SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist
+
+vite v8.3.2 building client environment for production...
+transforming...
+✓ 11928 modules transformed.
+
+(!) outDir C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\tmp\code-review\frontend-dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/index.html                                     0.74 kB │ gzip:   0.41 kB
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/assets/merit-light-MHG-_Lq5.png            1,029.51 kB
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/assets/merit-dark-stacked-C_o6QtO2.png     1,141.95 kB
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/assets/merit-icon-COltfLL9.png             1,279.22 kB
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/assets/amnikon-document-logo-Dnl35DPO.jpg  1,351.56 kB
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/assets/index-CWNY2EgR.css                    158.30 kB │ gzip:  22.67 kB
+../../SPARK-BACKEND/finance-backend/tmp/code-review/frontend-dist/assets/index-D2cb6jDJ.js                   1,393.49 kB │ gzip: 388.05 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.09s
