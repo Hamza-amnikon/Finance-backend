@@ -33,4 +33,7 @@
     <Compile Include="../Shared/Http/FinanceSessionForwarding.cs" Link="Shared/FinanceSessionForwarding.cs" />
     <Compile Include="../Shared/Database/FinanceDatabase.cs" Link="Shared/FinanceDatabase.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Validation/ChequeNumberValidation.cs" Link="Shared/ChequeNumberValidation.cs" />
+  </ItemGroup>
 </Project>

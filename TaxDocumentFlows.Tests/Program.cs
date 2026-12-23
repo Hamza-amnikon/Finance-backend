@@ -21,6 +21,42 @@ using BS = BillService.API.Services;
 GeneralVatPostingChecks.Run();
 IndiaSplitGstPostingChecks.Run();
 
+if (args.Contains("--credit-note-email-tracking-checks"))
+{
+    await CreditNoteEmailTrackingChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--invoice-email-tracking-checks"))
+{
+    await InvoiceEmailTrackingChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--pdf-attachment-name-checks"))
+{
+    PdfAttachmentNameChecks.Run();
+    return;
+}
+
+if (args.Contains("--quotation-label-checks"))
+{
+    await QuotationLabelChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--cheque-number-checks"))
+{
+    await ChequeNumberChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--date-format-checks"))
+{
+    DocumentDateFormatChecks.Run();
+    return;
+}
+
 if (args.Contains("--posting-checks-only"))
 {
     return;

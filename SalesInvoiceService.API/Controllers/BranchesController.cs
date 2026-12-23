@@ -1,4 +1,4 @@
-﻿using SparkFinance.Http;
+using SparkFinance.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -24,51 +24,60 @@ namespace SalesInvoiceService.API.Controllers
             [FromServices] FinanceCompanyAccess access,
             CancellationToken cancellationToken)
         {
-            var scope = await access.GetAsync(Request, "/sales/estimates", cancellationToken);
-            if (scope.Status != 200)
+            try
             {
-                return StatusCode(scope.Status);
-            }
-
-            if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
-            {
-                return StatusCode(403);
-            }
-
-            var branchRecord = await _service.GetByNameAsync(branch, cancellationToken);
-            if (branchRecord == null || !branchRecord.IsActive)
-            {
-                return NotFound(new
+                var scope = await access.GetAsync(Request, "/sales/estimates", cancellationToken);
+                if (scope.Status != 200)
                 {
-                    message = "The estimate branch is unavailable."
+                    return StatusCode(scope.Status);
+                }
+
+                if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
+                {
+                    return StatusCode(403);
+                }
+
+                var branchRecord = await _service.GetByNameAsync(branch, cancellationToken);
+                if (branchRecord == null || !branchRecord.IsActive)
+                {
+                    return NotFound(new
+                    {
+                        message = "The quotation branch is unavailable."
+                    });
+                }
+
+                var profile = await _service.GetInvoiceProfileAsync(
+                    branchRecord.Id,
+                    cancellationToken);
+                if (profile == null)
+                {
+                    return NotFound();
+                }
+
+                Response.Headers.CacheControl = "no-store";
+                return Ok(new BranchInvoiceProfileFieldsDto
+                {
+                    CompanyName = profile.CompanyName,
+                    Address = profile.Address,
+                    CountryCode = profile.CountryCode,
+                    CompanyRegistrationNumber = profile.CompanyRegistrationNumber,
+                    TaxRegistrationNumber = profile.TaxRegistrationNumber,
+                    BankAccountName = profile.BankAccountName,
+                    BankName = profile.BankName,
+                    BankAccountNumber = profile.BankAccountNumber,
+                    BankIban = profile.BankIban,
+                    BankSwiftCode = profile.BankSwiftCode,
+                    Phone = profile.Phone,
+                    Email = profile.Email,
+                    InvoiceNotes = profile.InvoiceNotes
                 });
             }
-
-            var profile = await _service.GetInvoiceProfileAsync(
-                branchRecord.Id,
-                cancellationToken);
-            if (profile == null)
+            catch (Exception exception)
+                when (RequestCancellation.IsCancellation(exception, cancellationToken))
             {
-                return NotFound();
+                return StatusCode(499);
             }
 
-            Response.Headers.CacheControl = "no-store";
-            return Ok(new BranchInvoiceProfileFieldsDto
-            {
-                CompanyName = profile.CompanyName,
-                Address = profile.Address,
-                CountryCode = profile.CountryCode,
-                CompanyRegistrationNumber = profile.CompanyRegistrationNumber,
-                TaxRegistrationNumber = profile.TaxRegistrationNumber,
-                BankAccountName = profile.BankAccountName,
-                BankName = profile.BankName,
-                BankAccountNumber = profile.BankAccountNumber,
-                BankIban = profile.BankIban,
-                BankSwiftCode = profile.BankSwiftCode,
-                Phone = profile.Phone,
-                Email = profile.Email,
-                InvoiceNotes = profile.InvoiceNotes
-            });
         }
 
         [HttpGet("purchase-order-document-profile")]
@@ -77,48 +86,57 @@ namespace SalesInvoiceService.API.Controllers
             [FromServices] FinanceCompanyAccess access,
             CancellationToken cancellationToken)
         {
-            var scope = await access.GetAsync(Request, "/purchases/orders", cancellationToken);
-            if (scope.Status != 200)
+            try
             {
-                return StatusCode(scope.Status);
-            }
-
-            if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
-            {
-                return StatusCode(403);
-            }
-
-            var branchRecord = await _service.GetByNameAsync(branch, cancellationToken);
-            if (branchRecord == null || !branchRecord.IsActive)
-            {
-                return NotFound(new
+                var scope = await access.GetAsync(Request, "/purchases/orders", cancellationToken);
+                if (scope.Status != 200)
                 {
-                    message = "The purchase order branch is unavailable."
+                    return StatusCode(scope.Status);
+                }
+
+                if (string.IsNullOrWhiteSpace(branch) || !scope.Allows(branch))
+                {
+                    return StatusCode(403);
+                }
+
+                var branchRecord = await _service.GetByNameAsync(branch, cancellationToken);
+                if (branchRecord == null || !branchRecord.IsActive)
+                {
+                    return NotFound(new
+                    {
+                        message = "The purchase order branch is unavailable."
+                    });
+                }
+
+                var profile = await _service.GetInvoiceProfileAsync(
+                    branchRecord.Id,
+                    cancellationToken);
+                if (profile == null)
+                {
+                    return NotFound(new
+                    {
+                        message = "The branch document details are unavailable."
+                    });
+                }
+
+                Response.Headers.CacheControl = "no-store";
+                return Ok(new BranchInvoiceProfileFieldsDto
+                {
+                    CompanyName = profile.CompanyName,
+                    Address = profile.Address,
+                    CountryCode = profile.CountryCode,
+                    CompanyRegistrationNumber = profile.CompanyRegistrationNumber,
+                    TaxRegistrationNumber = profile.TaxRegistrationNumber,
+                    Phone = profile.Phone,
+                    Email = profile.Email
                 });
             }
-
-            var profile = await _service.GetInvoiceProfileAsync(
-                branchRecord.Id,
-                cancellationToken);
-            if (profile == null)
+            catch (Exception exception)
+                when (RequestCancellation.IsCancellation(exception, cancellationToken))
             {
-                return NotFound(new
-                {
-                    message = "The branch document details are unavailable."
-                });
+                return StatusCode(499);
             }
 
-            Response.Headers.CacheControl = "no-store";
-            return Ok(new BranchInvoiceProfileFieldsDto
-            {
-                CompanyName = profile.CompanyName,
-                Address = profile.Address,
-                CountryCode = profile.CountryCode,
-                CompanyRegistrationNumber = profile.CompanyRegistrationNumber,
-                TaxRegistrationNumber = profile.TaxRegistrationNumber,
-                Phone = profile.Phone,
-                Email = profile.Email
-            });
         }
 
         [HttpGet("{id:int}/invoice-profile")]

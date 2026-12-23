@@ -412,7 +412,7 @@ namespace BillService.API.Services
 
         private string Money(decimal amount) => $"{_bill.Currency} {amount:N2}";
 
-        private static string Date(DateOnly value) => value.ToString("dd/MMM/yyyy", CultureInfo.InvariantCulture);
+        private static string Date(DateOnly value) => value.ToString("dd MMM yyyy", CultureInfo.InvariantCulture);
     }
 
     public sealed class BillFontResolver : IFontResolver

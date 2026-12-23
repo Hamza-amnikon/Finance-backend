@@ -1,4 +1,4 @@
-﻿using SalesInvoiceService.API.Models;
+using SalesInvoiceService.API.Models;
 
 namespace SalesInvoiceService.API.DTOs
 {
@@ -53,6 +53,8 @@ namespace SalesInvoiceService.API.DTOs
         public DateTime CreatedDate { get; set; }
 
         public DateTime? IssuedDate { get; set; }
+
+        public DateTime? EmailSentAtUtc { get; set; }
 
         public BranchInvoiceProfileFieldsDto? Issuer { get; set; }
 

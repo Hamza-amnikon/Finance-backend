@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SalesEstimateService.API.DTOs
 {
@@ -50,7 +50,7 @@ namespace SalesEstimateService.API.DTOs
             if (EstimateDate == default)
             {
                 yield return new ValidationResult(
-                    "Estimate date is required.",
+                    "Quotation date is required.",
                     new[] { nameof(EstimateDate) });
             }
 
@@ -63,7 +63,7 @@ namespace SalesEstimateService.API.DTOs
             else if (EstimateDate != default && ValidUntil < EstimateDate)
             {
                 yield return new ValidationResult(
-                    "Valid-until date cannot be before estimate date.",
+                    "Valid-until date cannot be before quotation date.",
                     new[] { nameof(ValidUntil) });
             }
 

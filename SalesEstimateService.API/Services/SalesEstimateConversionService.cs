@@ -56,7 +56,7 @@ namespace SalesEstimateService.API.Services
 
             if (estimate.Status != SalesEstimateStatus.Accepted)
             {
-                throw new InvalidOperationException("Only accepted estimates can be converted to an invoice.");
+                throw new InvalidOperationException("Only accepted quotations can be converted to an invoice.");
             }
 
             if (!estimate.RowVersion.SequenceEqual(dto.RowVersion))
@@ -84,7 +84,7 @@ namespace SalesEstimateService.API.Services
 
             if (converted == null)
             {
-                throw new InvalidOperationException("Invoice was created but the estimate link is missing. Retry the same request to recover the link.");
+                throw new InvalidOperationException("Invoice was created but the quotation link is missing. Retry the same request to recover the link.");
             }
 
             estimate.Status = converted.Status;
@@ -101,7 +101,7 @@ namespace SalesEstimateService.API.Services
             if (invoice.SourceEstimateInvoiceDate != dto.InvoiceDate || invoice.SourceEstimateDueDate != dto.DueDate ||
                 !string.Equals(invoice.PreferredPaymentMode, dto.PreferredPaymentMode?.Trim() ?? string.Empty, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException("This estimate already has an invoice with different conversion dates or payment mode. Open the existing invoice.");
+                throw new InvalidOperationException("This quotation already has an invoice with different conversion dates or payment mode. Open the existing invoice.");
             }
         }
     }

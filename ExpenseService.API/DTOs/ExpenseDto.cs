@@ -21,11 +21,16 @@ namespace ExpenseService.API.DTOs
         [MaxLength(80)]
         public string Category { get; set; } = "";
 
+        public bool IsPettyCashFunding { get; set; }
+
         [MaxLength(1000)]
         public string Notes { get; set; } = "";
 
         [Range(typeof(decimal), "0.0001", "999999999999.9999")]
         public decimal Amount { get; set; }
+
+        [Range(typeof(decimal), "0.0001", "999999999999.9999")]
+        public decimal? BankAmount { get; set; }
 
         [Required]
         [RegularExpression("^[A-Z]{3}$")]

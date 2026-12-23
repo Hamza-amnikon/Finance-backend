@@ -560,6 +560,7 @@ namespace SalesInvoiceService.API.Services
                 CreatedDate = invoice.CreatedDate,
                 ModifiedDate = invoice.ModifiedDate,
                 IssuedDate = invoice.IssuedDate,
+                EmailSentAtUtc = invoice.EmailSentAtUtc,
                 Issuer = string.IsNullOrWhiteSpace(invoice.IssuerSnapshotJson)
                     ? null
                     : JsonSerializer.Deserialize<BranchInvoiceProfileFieldsDto>(invoice.IssuerSnapshotJson),

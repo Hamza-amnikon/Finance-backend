@@ -79,6 +79,8 @@ namespace SalesInvoiceService.API.DTOs
 
         public DateTime? IssuedDate { get; set; }
 
+        public DateTime? EmailSentAtUtc { get; set; }
+
         public BranchInvoiceProfileFieldsDto? Issuer { get; set; }
 
         public string InvoiceTemplateVersion { get; set; } = string.Empty;

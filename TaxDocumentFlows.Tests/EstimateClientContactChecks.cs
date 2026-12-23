@@ -13,7 +13,8 @@ internal static class EstimateClientContactChecks
             Id = 9,
             ClientId = Guid.NewGuid(),
             ContactPerson = "Saved contact",
-            Branch = "Turbhe"
+            Branch = "Turbhe",
+            EmailSentAtUtc = new DateTime(2026, 12, 17, 9, 0, 0, DateTimeKind.Utc)
         };
         var clients = new ClientLookup
         {
@@ -29,6 +30,8 @@ internal static class EstimateClientContactChecks
         var repository = new EstimateRepository(estimate);
         var service = new EstimateService(repository, clients, null!, null!, null!);
         var response = await service.GetByIdAsync(estimate.Id, default);
+        Check(response?.EmailSentAtUtc == estimate.EmailSentAtUtc,
+            "Quotation details retain confirmed email status when reopened");
         Check(response?.ClientContactPerson == "Current client contact" &&
             response.ClientPhone == "+91 9999900000" && response.ClientEmail == "accounts@example.test",
             "Estimate displays pull and trim contact person, phone and email from Clients");

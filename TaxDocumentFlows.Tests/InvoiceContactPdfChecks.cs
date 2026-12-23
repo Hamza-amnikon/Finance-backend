@@ -15,7 +15,7 @@ internal static class InvoiceContactPdfChecks
         }).Environment;
         var invoice = new SalesInvoiceResponseDto
         {
-            InvoiceNumber = isEstimate ? "EST-02-2026-000001" : "INV-02-2026-000001",
+            InvoiceNumber = isEstimate ? "QTN-02-2026-000001" : "INV-02-2026-000001",
             CompanyName = "Example PVT",
             ClientName = "Client record name",
             ContactPerson = "Primary Contact",

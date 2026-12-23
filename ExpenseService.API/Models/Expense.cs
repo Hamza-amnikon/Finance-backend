@@ -24,6 +24,8 @@ namespace ExpenseService.API.Models
         [MaxLength(80)]
         public string Category { get; set; } = "";
 
+        public bool IsPettyCashFunding { get; set; }
+
         [MaxLength(1000)]
         public string Notes { get; set; } = "";
 

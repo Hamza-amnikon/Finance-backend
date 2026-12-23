@@ -4,6 +4,12 @@ using SalesInvoiceService.API.DTOs;
 using SalesInvoiceService.API.Models;
 using SalesInvoiceService.API.Services;
 
+if (args.Contains("--branch-cancellation-checks"))
+{
+    await BranchCancellationChecks.RunAsync();
+    return;
+}
+
 await PaymentModeCancellationChecks.RunAsync();
 
 var database = "InvoiceTaxTests_" + Guid.NewGuid().ToString("N");

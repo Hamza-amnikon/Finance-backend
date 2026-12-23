@@ -38,6 +38,58 @@ internal static class ExpensePaymentModeChecks
                 "Unsupported expense mode is rejected: " + invalid);
         }
 
+        foreach (var number in new[] { "", "12345", "1234567", "ABC123", "12 345", "١٢٣٤٥٦" })
+        {
+            var dto = Request("Cheque");
+            dto.Reference = number;
+            await Reject(() => service.SaveAsync(null, dto, default),
+                "Malformed expense cheque number is rejected");
+        }
+
+        var bankDebit = Request("NEFT/RTGS/IMPS");
+        bankDebit.BankAmount = bankDebit.Amount;
+        var bankDebitSaved = await service.SaveAsync(null, bankDebit, default);
+        Check(bankDebitSaved.Amount == bankDebit.BankAmount,
+            "Actual bank debit matches the recorded expense amount");
+        bankDebit.RequestId = Guid.NewGuid();
+        bankDebit.BankAmount = bankDebit.Amount - 1;
+        await Reject(() => service.SaveAsync(null, bankDebit, default),
+            "An unexplained bank debit difference cannot be silently ignored");
+
+        var cash = Request("Cash");
+        cash.BankAccountId = null;
+        var cashSaved = await service.SaveAsync(null, cash, default);
+        Check(cashSaved.Amount == 100 && cashSaved.BankAccountId == null && proxy.Rows[cashSaved.Id].BankAccountId == null,
+            "Cash expense records using only the expense amount and no bank account");
+        Check((await service.SaveAsync(null, cash, default)).Id == cashSaved.Id,
+            "Retrying a cash expense without bank fields returns the same record");
+        var staleCash = Request("Cash");
+        staleCash.BankAccountId = 999;
+        staleCash.BankAmount = 2000;
+        var staleCashSaved = await service.SaveAsync(null, staleCash, default);
+        Check(staleCashSaved.BankAccountId == null && staleCash.BankAmount == null && staleCashSaved.Amount == 100,
+            "Stale bank account and debit values are discarded for Cash without changing the expense amount");
+        foreach (var bankMode in new[] { "Cheque", "NEFT/RTGS/IMPS" })
+        {
+            var missingBank = Request(bankMode);
+            missingBank.BankAccountId = null;
+            await Reject(() => service.SaveAsync(null, missingBank, default),
+                bankMode + " still requires a paying bank account");
+        }
+        proxy.Rows[cashSaved.Id].BankAccountId = 7;
+        Check((await service.SaveAsync(null, cash, default)).Id == cashSaved.Id && proxy.Rows[cashSaved.Id].BankAccountId == 7,
+            "Legacy cash retries ignore saved bank metadata and preserve the original recorded expense");
+
+        var draft = Request("NEFT/RTGS/IMPS");
+        draft.Status = "Draft";
+        var draftSaved = await service.SaveAsync(null, draft, default);
+        draft.PaymentMode = "Cash";
+        draft.Status = "Recorded";
+        draft.RowVersion = draftSaved.RowVersion;
+        var recordedCash = await service.SaveAsync(draftSaved.Id, draft, default);
+        Check(recordedCash.Status == "Recorded" && recordedCash.BankAccountId == null && proxy.Rows[recordedCash.Id].BankAccount == null,
+            "Switching a draft from bank payment to Cash clears the selected bank before recording");
+
         var legacy = await service.SaveAsync(null, Request(""), default);
         Check(legacy.PaymentMode == "", "Legacy expenses do not acquire an invented payment mode");
         await using var context = new ExpenseDbContext(
@@ -55,7 +107,7 @@ internal static class ExpensePaymentModeChecks
             Date = date, Supplier = "Test supplier", Category = "Office",
             Amount = 100, Currency = "INR", Rate = 1,
             RateBaseCurrency = "INR", RateQuoteCurrency = "INR", RateDate = date,
-            Status = "Recorded", Reference = "EXP-TEST", PaymentMode = mode
+            Status = "Recorded", Reference = mode == "Cheque" ? "001234" : "EXP-TEST", PaymentMode = mode
         };
     }
 

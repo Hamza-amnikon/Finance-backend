@@ -20,7 +20,8 @@ namespace AccountingService.API.Models
         PaymentMade,
         Expense,
         BankTransaction,
-        Reversal
+        Reversal,
+        VendorCredit
     }
 
     public class JournalEntry

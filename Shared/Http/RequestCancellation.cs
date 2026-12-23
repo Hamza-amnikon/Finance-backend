@@ -20,11 +20,11 @@ namespace SparkFinance.Http
                 return true;
             }
 
-            // SqlClient can report a cancelled command as SQL error zero.
+            // SqlClient can report cancellation as error zero or an aborted batch (3980).
             // Timeouts and other SQL errors must keep their normal error handling.
             return exception is SqlException sqlException &&
                 sqlException.Errors.Count > 0 &&
-                sqlException.Errors.Cast<SqlError>().All(error => error.Number == 0);
+                sqlException.Errors.Cast<SqlError>().All(error => error.Number is 0 or 3980);
         }
 
         public static IApplicationBuilder UseFinanceRequestCancellation(

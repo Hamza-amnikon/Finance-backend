@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace SalesInvoiceService.API.Models
 {
@@ -53,6 +53,8 @@ namespace SalesInvoiceService.API.Models
             = DateTime.UtcNow;
 
         public DateTime? IssuedDate { get; set; }
+
+        public DateTime? EmailSentAtUtc { get; set; }
 
         [Timestamp]
         public byte[] RowVersion { get; set; } = [];

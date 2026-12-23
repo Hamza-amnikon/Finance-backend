@@ -84,7 +84,7 @@ namespace SalesEstimateService.API.Controllers
                 return estimate == null || !scope.Allows(estimate.Branch)
                     ? NotFound(new
                     {
-                        message = "Estimate not found."
+                        message = "Quotation not found."
                     })
                     : Ok(estimate);
             }, cancellationToken);
@@ -178,7 +178,7 @@ namespace SalesEstimateService.API.Controllers
                 return estimate == null
                     ? NotFound(new
                     {
-                        message = "Estimate not found."
+                        message = "Quotation not found."
                     })
                     : Ok(estimate);
             }, cancellationToken);
@@ -209,7 +209,7 @@ namespace SalesEstimateService.API.Controllers
                 return estimate == null
                     ? NotFound(new
                     {
-                        message = "Estimate not found."
+                        message = "Quotation not found."
                     })
                     : Ok(estimate);
             }, cancellationToken);
@@ -240,7 +240,7 @@ namespace SalesEstimateService.API.Controllers
                 return estimate == null
                     ? NotFound(new
                     {
-                        message = "Estimate not found."
+                        message = "Quotation not found."
                     })
                     : Ok(estimate);
             }, cancellationToken);
@@ -271,7 +271,7 @@ namespace SalesEstimateService.API.Controllers
                 return estimate == null
                     ? NotFound(new
                     {
-                        message = "Estimate not found."
+                        message = "Quotation not found."
                     })
                     : Ok(estimate);
             }, cancellationToken);
@@ -306,7 +306,7 @@ namespace SalesEstimateService.API.Controllers
                 return result == null
                     ? NotFound(new
                     {
-                        message = "Estimate not found."
+                        message = "Quotation not found."
                     })
                     : Ok(result);
             }, cancellationToken);
@@ -357,16 +357,16 @@ namespace SalesEstimateService.API.Controllers
             {
                 return Conflict(new
                 {
-                    message = "Estimate changed since you opened it. Reload before saving."
+                    message = "Quotation changed since you opened it. Reload before saving."
                 });
             }
             catch (DbUpdateException exception)
             {
-                _logger.LogError(exception, "Estimate save failed.");
+                _logger.LogError(exception, "Quotation save failed.");
 
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new
                 {
-                    message = "Saving the estimate failed. Retry the same request to recover any completed conversion."
+                    message = "Saving the quotation failed. Retry the same request to recover any completed conversion."
                 });
             }
             catch (InvalidOperationException exception)
@@ -387,12 +387,12 @@ namespace SalesEstimateService.API.Controllers
             {
                 return BadRequest(new
                 {
-                    message = "Estimate amounts exceed the supported range."
+                    message = "Quotation amounts exceed the supported range."
                 });
             }
             catch (HttpRequestException exception)
             {
-                _logger.LogWarning(exception, "Estimate client or currency lookup failed.");
+                _logger.LogWarning(exception, "Quotation client or currency lookup failed.");
 
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new
                 {
@@ -413,11 +413,11 @@ namespace SalesEstimateService.API.Controllers
             }
             catch (SqlException exception)
             {
-                _logger.LogError(exception, "Estimate database operation failed.");
+                _logger.LogError(exception, "Quotation database operation failed.");
 
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new
                 {
-                    message = "The estimate database is unavailable. Try again later."
+                    message = "The quotation database is unavailable. Try again later."
                 });
             }
         }

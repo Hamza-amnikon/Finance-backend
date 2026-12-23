@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using ExpenseService.API.DTOs;
+using SparkFinance.Validation;
 
 namespace ExpenseService.API.Services
 {
@@ -56,6 +57,18 @@ namespace ExpenseService.API.Services
                 new ValidationContext(dto),
                 true);
 
+            if (!ChequeNumberValidation.IsValid(dto.PaymentMode, dto.Reference))
+            {
+                throw new ValidationException(ChequeNumberValidation.ErrorMessage);
+            }
+
+            if (dto.BankAmount.HasValue &&
+                (!dto.BankAccountId.HasValue || dto.BankAmount.Value != dto.Amount))
+            {
+                throw new ValidationException(
+                    "Actual bank debit must equal the expense amount in the selected account currency.");
+            }
+
             if (dto.RequestId == Guid.Empty)
             {
                 throw new ValidationException("Request ID is required.");
@@ -73,7 +86,7 @@ namespace ExpenseService.API.Services
                     "The saved rate pair must include the expense currency.");
             }
 
-            if (dto.Status == "Recorded" && dto.BankAccountId is null)
+            if (dto.Status == "Recorded" && dto.PaymentMode != "Cash" && dto.BankAccountId is null)
             {
                 throw new ValidationException(
                     "Select the bank account used to pay this expense.");

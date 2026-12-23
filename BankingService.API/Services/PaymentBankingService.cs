@@ -64,7 +64,8 @@ namespace BankingService.API.Services
                 UNION ALL
                 SELECT TOP (100) 'Expense' AS [Source], e.[Id]
                 FROM [expenses].[Expenses] e
-                WHERE e.[CreatedDate] >= {since} AND e.[Status] = 'Recorded' AND e.[BankAccountId] IS NOT NULL
+                WHERE e.[CreatedDate] >= {since} AND e.[Status] = 'Recorded'
+                    AND (e.[BankAccountId] IS NOT NULL OR e.[PaymentMode] = 'Cash')
                 AND NOT EXISTS (
                     SELECT 1
                     FROM [banking].[PaymentBankingLinks] l
@@ -80,7 +81,8 @@ namespace BankingService.API.Services
                         (
                             (row.State == "Posted" ||
                              row.State == "NoBank") &&
-                            (row.Source == "Received" ||
+                            (row.Source == "Expense" ||
+                             row.Source == "Received" ||
                              row.Source == "Made") &&
                             row.AccountingJournalEntryId == null &&
                             (row.AccountingState == "" ||
@@ -99,6 +101,7 @@ namespace BankingService.API.Services
                     (row.BankTransactionId != null &&
                      row.State != "Reversed" &&
                      row.State != "Cancelled") ||
+                    (row.Source == "Expense" && row.State == "NoBank" && row.AccountingState != "Reversed") ||
                     ((row.Source == "Received" ||
                       row.Source == "Made") &&
                      row.State == "NoBank" &&
@@ -118,7 +121,18 @@ namespace BankingService.API.Services
                 ORDER BY p.[Id]
                 """).ToListAsync(cancellationToken);
 
-            foreach (var candidate in candidates.Concat(retries).Concat(tracked).Concat(voidedPayments)
+            var voidedCashExpenses = await _context.Database.SqlQuery<PaymentBankingCandidate>($"""
+                SELECT TOP (100) 'Expense' AS [Source], e.[Id]
+                FROM [expenses].[Expenses] e
+                JOIN [banking].[PaymentBankingLinks] l
+                    ON l.[Source] = 'Expense' AND l.[SourcePaymentId] = e.[Id]
+                WHERE e.[Status] = 'Voided' AND e.[PaymentMode] = 'Cash'
+                    AND l.[AccountingJournalEntryId] IS NOT NULL
+                    AND l.[AccountingState] <> 'Reversed'
+                ORDER BY e.[Id]
+                """).ToListAsync(cancellationToken);
+
+            foreach (var candidate in candidates.Concat(retries).Concat(tracked).Concat(voidedPayments).Concat(voidedCashExpenses)
                 .DistinctBy(row => (row.Source, row.Id)))
             {
                 try
@@ -237,7 +251,11 @@ namespace BankingService.API.Services
                 """).ToListAsync(cancellationToken)).SingleOrDefault();
         }
 
-        public async Task ProcessAsync(string source, int id, CancellationToken cancellationToken)
+        public async Task ProcessAsync(
+            string source,
+            int id,
+            CancellationToken cancellationToken,
+            bool correctCashBankWithdrawal = false)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable, cancellationToken);
@@ -270,6 +288,21 @@ namespace BankingService.API.Services
             link.UpdatedAtUtc = now;
             link.NextAttemptAtUtc = now.AddMinutes(1);
 
+            if (payment.Source == "Expense" &&
+                string.Equals(payment.PaymentMode.Trim(), "Cash", StringComparison.OrdinalIgnoreCase))
+            {
+                await CashExpenseAccounting.PostAsync(
+                    _context,
+                    payment,
+                    link,
+                    now,
+                    correctCashBankWithdrawal,
+                    cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
             if (link.BankTransactionId.HasValue)
             {
                 await UpdateExistingAsync(payment, link, cancellationToken);
@@ -291,6 +324,11 @@ namespace BankingService.API.Services
             }
 
             await _context.SaveChangesAsync(cancellationToken);
+            if (payment.Source == "Expense")
+            {
+                await PettyCashFundingPosting.PostAsync(_context, payment, link, now, cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
             await transaction.CommitAsync(cancellationToken);
 
             if (payment.Source == "Made" && payment.Status == "Voided")

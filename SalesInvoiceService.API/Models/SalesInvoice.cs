@@ -111,6 +111,8 @@ namespace SalesInvoiceService.API.Models
 
         public DateTime? IssuedDate { get; set; }
 
+        public DateTime? EmailSentAtUtc { get; set; }
+
         // Frozen when issued; later branch edits do not change this invoice.
         public string IssuerSnapshotJson { get; set; } = string.Empty;
 

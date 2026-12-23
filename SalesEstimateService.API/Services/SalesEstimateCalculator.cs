@@ -22,13 +22,13 @@ namespace SalesEstimateService.API.Services
             if (estimate.Status != SalesEstimateStatus.Draft)
             {
                 throw new InvalidOperationException(
-                    "Only draft estimate totals can be recalculated.");
+                    "Only draft quotation totals can be recalculated.");
             }
 
             if (estimate.Items == null || estimate.Items.Count == 0)
             {
                 throw new ArgumentException(
-                    "An estimate must contain at least one service item.");
+                    "A quotation must contain at least one service item.");
             }
 
             var calculations = new List<(
@@ -122,10 +122,10 @@ namespace SalesEstimateService.API.Services
             var estimateTax = calculations.Sum(x => x.Tax);
             var estimateTotal = calculations.Sum(x => x.Total);
 
-            ValidateDecimal(estimateSubTotal, "Estimate subtotal");
-            ValidateDecimal(estimateDiscount, "Estimate discount");
-            ValidateDecimal(estimateTax, "Estimate tax");
-            ValidateDecimal(estimateTotal, "Estimate total");
+            ValidateDecimal(estimateSubTotal, "Quotation subtotal");
+            ValidateDecimal(estimateDiscount, "Quotation discount");
+            ValidateDecimal(estimateTax, "Quotation tax");
+            ValidateDecimal(estimateTotal, "Quotation total");
 
             // Apply results only after every line passes validation.
             var lineNumber = 1;

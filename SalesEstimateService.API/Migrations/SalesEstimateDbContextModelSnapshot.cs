@@ -128,6 +128,9 @@ namespace SalesEstimateService.API.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<DateTime?>("EmailSentAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("SentDate")
                         .HasColumnType("datetime2");
 

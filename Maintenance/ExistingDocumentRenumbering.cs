@@ -178,6 +178,7 @@ namespace Finance.Maintenance
         {
             return kind switch
             {
+                "EST" => "QTN",
                 "CN" => "CDN",
                 "PO" => "PUR",
                 "VC" => "VCN",
@@ -186,7 +187,7 @@ namespace Finance.Maintenance
             };
         }
 
-        private static Plan BuildPlan(SortedDictionary<string, JsonElement[]> tables, bool prefixesOnly)
+        internal static Plan BuildPlan(SortedDictionary<string, JsonElement[]> tables, bool prefixesOnly)
         {
             // A shared banking worker can update retry scheduling between maintenance steps.
             // Business fields and every other value still participate in the stale-plan check.

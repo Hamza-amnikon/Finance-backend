@@ -20,6 +20,8 @@ namespace ExpenseService.API.Data
         public DbSet<Expense> Expenses => Set<Expense>();
 
         public DbSet<Receipt> Receipts => Set<Receipt>();
+
+        public DbSet<PettyCashSpending> PettyCashSpendings => Set<PettyCashSpending>();
         public DbSet<ExpenseClaim> ExpenseClaims => Set<ExpenseClaim>();
         public DbSet<ExpenseClaimReceipt> ExpenseClaimReceipts => Set<ExpenseClaimReceipt>();
         public DbSet<ExpenseClaimHistory> ExpenseClaimHistory => Set<ExpenseClaimHistory>();
@@ -32,6 +34,20 @@ namespace ExpenseService.API.Data
             ModelBuilder builder)
         {
             builder.HasDefaultSchema("expenses");
+            builder.Entity<PettyCashSpending>(entity =>
+            {
+                entity.ToTable("PettyCashSpendings", table =>
+                {
+                    table.HasCheckConstraint("CK_PettyCashSpending_Amount", "[Amount] > 0");
+                    table.HasCheckConstraint("CK_PettyCashSpending_Status", "[Status] IN ('Recorded','Voided')");
+                });
+                entity.HasIndex(row => row.RequestId).IsUnique();
+                entity.HasIndex(row => new { row.CompanyId, row.Currency, row.Date });
+                entity.Property(row => row.Amount).HasPrecision(18, 4);
+                entity.Property(row => row.RowVersion).IsRowVersion();
+                entity.HasOne<Company>().WithMany().HasForeignKey(row => row.CompanyId).OnDelete(DeleteBehavior.Restrict);
+            });
+
             builder.Entity<ExpenseClaim>(entity =>
             {
                 entity.ToTable("ExpenseClaims", table =>
@@ -113,7 +129,7 @@ namespace ExpenseService.API.Data
 
                     table.HasCheckConstraint(
                         "CK_Expense_Account",
-                        "[Status] <> 'Recorded' OR [BankAccountId] IS NOT NULL");
+                        "[Status] <> 'Recorded' OR [PaymentMode] = 'Cash' OR [BankAccountId] IS NOT NULL");
                 });
 
                 entity.HasIndex(row => row.RequestId)

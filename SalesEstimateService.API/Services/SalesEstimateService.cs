@@ -72,7 +72,7 @@ namespace SalesEstimateService.API.Services
             if (existing.Status != SalesEstimateStatus.Draft)
             {
                 throw new InvalidOperationException(
-                    "Only draft estimates can be edited.");
+                    "Only draft quotations can be edited.");
             }
 
             if (!existing.RowVersion.SequenceEqual(dto.RowVersion))
@@ -132,7 +132,7 @@ namespace SalesEstimateService.API.Services
             {
                 _logger?.LogWarning(
                     exception,
-                    "Client contact details could not be loaded for estimate {EstimateId}.",
+                    "Client contact details could not be loaded for quotation {EstimateId}.",
                     estimate.Id);
             }
 
@@ -209,7 +209,7 @@ namespace SalesEstimateService.API.Services
             if (estimate.Status != expected)
             {
                 throw new InvalidOperationException(
-                    "This action is not allowed for the current estimate status.");
+                    "This action is not allowed for the current quotation status.");
             }
 
             if (!estimate.RowVersion.SequenceEqual(dto.RowVersion))
@@ -265,7 +265,7 @@ namespace SalesEstimateService.API.Services
                     estimate.GrandTotal != calculated.GrandTotal)
                 {
                     throw new InvalidOperationException(
-                        "Draft totals no longer match the service lines. Review the draft before marking it as sent.");
+                        "Draft totals no longer match the service lines. Review the draft before issuing it.");
                 }
             }
 
@@ -317,13 +317,13 @@ namespace SalesEstimateService.API.Services
             if (branch.Length == 0 || branch.Length > 20)
             {
                 throw new ArgumentException(
-                    "Update the client's managing branch before creating an estimate.");
+                    "Update the client's managing branch before creating a quotation.");
             }
 
             if (code.Length != 3 || code.Any(letter => letter < 'A' || letter > 'Z'))
             {
                 throw new ArgumentException(
-                    "Update the client's billing currency before creating an estimate.");
+                    "Update the client's billing currency before creating a quotation.");
             }
 
             if (!string.Equals(Clean(dto.Branch), branch, StringComparison.OrdinalIgnoreCase) ||
@@ -473,6 +473,7 @@ namespace SalesEstimateService.API.Services
                 CreatedDate = estimate.CreatedDate,
                 ModifiedDate = estimate.ModifiedDate,
                 SentDate = estimate.SentDate,
+                EmailSentAtUtc = estimate.EmailSentAtUtc,
                 AcceptedDate = estimate.AcceptedDate,
                 DeclinedDate = estimate.DeclinedDate,
                 CancelledDate = estimate.CancelledDate,

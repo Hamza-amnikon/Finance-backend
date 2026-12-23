@@ -108,6 +108,7 @@ namespace SalesInvoiceService.API.Controllers
         [HttpPost("{id:int}/email")]
         public async Task<IActionResult> Email(
             int id,
+            [FromServices] SalesInvoiceService.API.Data.SalesInvoiceDbContext emailContext,
             [FromServices] ISalesInvoiceService invoiceService,
             [FromServices] IClientApiService clientApiService,
             [FromServices] InvoiceEmailService emailService,
@@ -173,7 +174,17 @@ namespace SalesInvoiceService.API.Controllers
                     client.Email,
                     scope.ActorId,
                     cancellationToken);
-                return Ok(new { message = "Credit note email sent." });
+                var emailState = await CreditNoteEmailTracking.RecordAsync(
+                    emailContext,
+                    id,
+                    DateTime.UtcNow,
+                    CancellationToken.None);
+                return Ok(new
+                {
+                    message = "Credit note email sent.",
+                    emailSentAtUtc = emailState.EmailSentAtUtc,
+                    rowVersion = emailState.RowVersion
+                });
             }
             catch (HttpRequestException)
             {

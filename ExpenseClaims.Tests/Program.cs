@@ -9,6 +9,12 @@ using AccountingService.API.Data;
 using AccountingService.API.Models;
 using Microsoft.EntityFrameworkCore;
 
+if (args.Contains("--cash-payment-checks"))
+{
+    await CashClaimPaymentChecks.RunAsync();
+    return;
+}
+
 // Full workflow tests run only in a new, uniquely named database; never in SparkFinance.
 var database = "OrbitClaimTests_" + Guid.NewGuid().ToString("N");
 var connection = $"Server=(localdb)\\MSSQLLocalDB;Database={database};Trusted_Connection=True;TrustServerCertificate=True";

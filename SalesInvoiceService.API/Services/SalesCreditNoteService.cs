@@ -437,6 +437,7 @@ namespace SalesInvoiceService.API.Services
                 Status = creditNote.Status,
                 CreatedDate = creditNote.CreatedDate,
                 IssuedDate = creditNote.IssuedDate,
+                EmailSentAtUtc = creditNote.EmailSentAtUtc,
                 RowVersion = creditNote.RowVersion.ToArray(),
 
                 Items = creditNote.Items

@@ -349,6 +349,7 @@ namespace SalesInvoiceService.API.Controllers
         [HttpPost("{id:int}/email")]
         public async Task<IActionResult> Email(
             int id,
+            [FromServices] SalesInvoiceService.API.Data.SalesInvoiceDbContext emailContext,
             [FromServices] FinanceCompanyAccess access,
             [FromServices] InvoiceEmailService emailService,
             [FromServices] IClientApiService clientApiService,
@@ -398,9 +399,17 @@ namespace SalesInvoiceService.API.Controllers
                     scope.ActorId,
                     cancellationToken);
 
+                var emailState = await InvoiceEmailTracking.RecordAsync(
+                    emailContext,
+                    id,
+                    DateTime.UtcNow,
+                    CancellationToken.None);
+
                 return Ok(new
                 {
-                    message = "Invoice email sent."
+                    message = "Invoice email sent.",
+                    emailSentAtUtc = emailState.EmailSentAtUtc,
+                    rowVersion = emailState.RowVersion
                 });
             }
             catch (InvalidOperationException exception)
@@ -605,6 +614,7 @@ namespace SalesInvoiceService.API.Controllers
         [HttpPost("estimates/{id:int}/email")]
         public async Task<IActionResult> EmailEstimate(
             int id,
+            [FromServices] SalesInvoiceService.API.Data.SalesInvoiceDbContext quotationContext,
             [FromServices] FinanceCompanyAccess access,
             [FromServices] IEstimateApiService estimateApiService,
             [FromServices] IClientApiService clientApiService,
@@ -638,7 +648,7 @@ namespace SalesInvoiceService.API.Controllers
                 {
                     return Conflict(new
                     {
-                        message = "Only numbered estimates that are Sent or Accepted can be emailed."
+                        message = "Only numbered quotations that are Issued or Accepted can be emailed."
                     });
                 }
 
@@ -649,7 +659,7 @@ namespace SalesInvoiceService.API.Controllers
                 {
                     return Conflict(new
                     {
-                        message = "Add an email address to this client before sending the estimate."
+                        message = "Add an email address to this client before sending the quotation."
                     });
                 }
 
@@ -665,7 +675,7 @@ namespace SalesInvoiceService.API.Controllers
                 {
                     return Conflict(new
                     {
-                        message = "Add company document details to this branch before emailing the estimate."
+                        message = "Add company document details to this branch before emailing the quotation."
                     });
                 }
 
@@ -703,16 +713,29 @@ namespace SalesInvoiceService.API.Controllers
                     cancellationToken,
                     isEstimate: true);
 
+                var emailState = await QuotationEmailTracking.RecordAsync(
+                    quotationContext,
+                    id,
+                    DateTime.UtcNow,
+                    CancellationToken.None);
+
                 return Ok(new
                 {
-                    message = "Estimate email sent."
+                    message = "Quotation email sent.",
+                    emailSentAtUtc = emailState.EmailSentAtUtc,
+                    rowVersion = emailState.RowVersion
                 });
+            }
+            catch (Exception exception)
+                when (RequestCancellation.IsCancellation(exception, cancellationToken))
+            {
+                return StatusCode(499);
             }
             catch (HttpRequestException)
             {
                 return StatusCode(502, new
                 {
-                    message = "Estimate or client details could not be loaded. Please retry."
+                    message = "Quotation or client details could not be loaded. Please retry."
                 });
             }
             catch (InvalidOperationException exception)
@@ -725,11 +748,11 @@ namespace SalesInvoiceService.API.Controllers
             }
             catch (MailKit.Security.AuthenticationException)
             {
-                return StatusCode(502, new { message = "Estimate email authentication failed. Check the SMTP credentials." });
+                return StatusCode(502, new { message = "Quotation email authentication failed. Check the SMTP credentials." });
             }
             catch (MailKit.CommandException)
             {
-                return StatusCode(502, new { message = "The email provider did not accept the estimate. Check delivery before retrying." });
+                return StatusCode(502, new { message = "The email provider did not accept the quotation. Check delivery before retrying." });
             }
             catch (MailKit.ProtocolException)
             {
@@ -741,7 +764,7 @@ namespace SalesInvoiceService.API.Controllers
             }
             catch (IOException)
             {
-                return StatusCode(502, new { message = "The estimate PDF could not be prepared or delivered." });
+                return StatusCode(502, new { message = "The quotation PDF could not be prepared or delivered." });
             }
         }
 
@@ -779,10 +802,10 @@ namespace SalesInvoiceService.API.Controllers
             }
 
             var pdf = new InvoicePdfRenderer(environment).Render(invoice);
-            var safeNumber = invoice.InvoiceNumber!
-                .Replace('/', '-')
-                .Replace('\\', '-');
-            return File(pdf, "application/pdf", $"Invoice-{safeNumber}.pdf");
+            return File(
+                pdf,
+                "application/pdf",
+                SparkFinance.Documents.PdfAttachmentName.Create("Invoice", invoice.InvoiceNumber!));
         }
 
         [HttpGet("{id:int}")]

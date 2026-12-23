@@ -2,6 +2,8 @@
 
 namespace SalesInvoiceService.API.DTOs
 {
+    using SparkFinance.Validation;
+
     public class CreateSalesInvoicePaymentDto : IValidatableObject
     {
         public Guid RequestId { get; set; }
@@ -72,6 +74,13 @@ namespace SalesInvoiceService.API.DTOs
             {
                 yield return new ValidationResult(
                     "Enter a payment reference.",
+                    new[] { nameof(Reference) });
+            }
+
+            if (!ChequeNumberValidation.IsValid(PaymentMode, Reference))
+            {
+                yield return new ValidationResult(
+                    ChequeNumberValidation.ErrorMessage,
                     new[] { nameof(Reference) });
             }
 
