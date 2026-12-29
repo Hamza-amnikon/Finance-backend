@@ -1,0 +1,91 @@
+{
+  "users": [
+    {
+      "UserId": "ec8d471a-9a88-4fc7-b8f6-b64a1a121151",
+      "Name": "Habibullah Zainulabideen",
+      "RoleId": 18,
+      "Role": "Admin",
+      "IsActive": true
+    },
+    {
+      "UserId": "5031c5fb-a007-4615-a337-e51e3fa66f81",
+      "Name": "Hamza Raj Mohammed",
+      "RoleId": 16,
+      "Role": "General Manager",
+      "IsActive": true
+    },
+    {
+      "UserId": "a37b6ace-95dd-4130-bb4b-f98c3f4f92c5",
+      "Name": "Imran Khan",
+      "RoleId": 15,
+      "Role": "CEO",
+      "IsActive": true
+    },
+    {
+      "UserId": "86060b5c-9347-49d6-87b4-d76b77cb651c",
+      "Name": "Mohamed Fayaz",
+      "RoleId": 17,
+      "Role": "Manager",
+      "IsActive": true
+    },
+    {
+      "UserId": "61df4a88-bd11-4205-82fe-7986b1022451",
+      "Name": "Mohammed Sahil Waris Ali",
+      "RoleId": 16,
+      "Role": "General Manager",
+      "IsActive": true
+    },
+    {
+      "UserId": "f328efa3-d3ab-4751-86fe-0377933495a6",
+      "Name": "Noor Mohamad",
+      "RoleId": 15,
+      "Role": "CEO",
+      "IsActive": true
+    },
+    {
+      "UserId": "dd2477f8-2f01-4d1d-affb-31c7a0faa025",
+      "Name": "Turbhe Test User",
+      "RoleId": 16,
+      "Role": "General Manager",
+      "IsActive": true
+    }
+  ],
+  "roles": [
+    {
+      "RoleId": 13,
+      "Role": "CA-Dubai",
+      "Status": "Active",
+      "assignedUsers": 0
+    },
+    {
+      "RoleId": 14,
+      "Role": "CA-Turbhe",
+      "Status": "Active",
+      "assignedUsers": 0
+    },
+    {
+      "RoleId": 15,
+      "Role": "CEO",
+      "Status": "Active",
+      "assignedUsers": 2
+    },
+    {
+      "RoleId": 16,
+      "Role": "General Manager",
+      "Status": "Active",
+      "assignedUsers": 3
+    },
+    {
+      "RoleId": 17,
+      "Role": "Manager",
+      "Status": "Active",
+      "assignedUsers": 1
+    },
+    {
+      "RoleId": 18,
+      "Role": "Admin",
+      "Status": "Active",
+      "assignedUsers": 1
+    }
+  ]
+}

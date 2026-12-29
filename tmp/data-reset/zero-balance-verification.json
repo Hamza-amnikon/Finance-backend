@@ -1,0 +1,407 @@
+{
+  "checkedAtUtc": "2026-12-29T14:42:20.3208475Z",
+  "companies": 2,
+  "ledgerAccounts": 59,
+  "totalMoneyFields": 665,
+  "allMonetaryValuesZero": true,
+  "results": [
+    {
+      "label": "Amnikon - Dubai financial statements / profit and loss / balance sheet / cash flow",
+      "monetaryFields": 41,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai trial balance including zero accounts",
+      "monetaryFields": 109,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai tax report",
+      "monetaryFields": 8,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai accounting reconciliation",
+      "monetaryFields": 0,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1110",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1130",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1140",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1150",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1160",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1171",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1210",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1290",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 2110",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 2121",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 2130",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 2140",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 2210",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 3100",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 3200",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 3300",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 4100",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 4200",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5100",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5210",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5220",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5230",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5240",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5250",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 5260",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai ledger 1121",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai Cash On Hand this month",
+      "monetaryFields": 6,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai Cash On Hand next-month carry-forward",
+      "monetaryFields": 6,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Dubai Branch Comparison / dashboard",
+      "monetaryFields": 7,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe financial statements / profit and loss / balance sheet / cash flow",
+      "monetaryFields": 50,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe trial balance including zero accounts",
+      "monetaryFields": 145,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe tax report",
+      "monetaryFields": 32,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe accounting reconciliation",
+      "monetaryFields": 0,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1110",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1130",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1140",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1150",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1160",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1171",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1172",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1173",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1174",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1210",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1290",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2110",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2121",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2122",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2123",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2124",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2130",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2140",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 2210",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 3100",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 3200",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 3300",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 4100",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 4200",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5100",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5210",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5220",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5230",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5240",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5250",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5260",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 1121",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe ledger 5290",
+      "monetaryFields": 4,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe Cash On Hand this month",
+      "monetaryFields": 6,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe Cash On Hand next-month carry-forward",
+      "monetaryFields": 6,
+      "zero": true
+    },
+    {
+      "label": "Amnikon - Turbhe Branch Comparison / dashboard",
+      "monetaryFields": 7,
+      "zero": true
+    },
+    {
+      "label": "Sales report, all companies (empty documents and receipts)",
+      "monetaryFields": 0,
+      "zero": true
+    },
+    {
+      "label": "Expense report, all companies (empty rows)",
+      "monetaryFields": 0,
+      "zero": true
+    },
+    {
+      "label": "Receivables and payables aging (no outstanding rows)",
+      "monetaryFields": 0,
+      "zero": true
+    },
+    {
+      "label": "Cash On Hand summary cards for all companies",
+      "monetaryFields": 6,
+      "zero": true
+    }
+  ],
+  "reconciliationReviewNotes": [],
+  "reconciliationCheckCounts": [
+    {
+      "companyId": 1,
+      "checks": 0
+    },
+    {
+      "companyId": 2,
+      "checks": 0
+    }
+  ],
+  "readOnly": true,
+  "coverage": "Actual calculation services/controllers with read-only SQL; no browser visual check or live-user impersonation"
+}

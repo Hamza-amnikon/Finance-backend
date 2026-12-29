@@ -122,6 +122,19 @@ namespace AccountingService.API.Services
             var journals = await _context.Database.SqlQueryRaw<ReconciliationJournalRow>(Sql(journalSql, mySql), Parameters()).ToListAsync(cancellationToken);
             if (documents.Count == 0 && journals.Count == 0)
             {
+                const string bankActivitySql = @"
+                    SELECT CASE WHEN
+                        EXISTS(SELECT 1 FROM banking.BankTransactions WHERE CompanyId=@company AND TransactionDate<=@asOf)
+                        OR EXISTS(SELECT 1 FROM banking.BankReconciliations WHERE CompanyId=@company AND PeriodEnd<=@asOf)
+                        OR EXISTS(SELECT 1 FROM expenses.BankAccounts WHERE CompanyId=@company AND OpeningBalance<>0
+                            AND (OpeningBalanceDate IS NULL OR OpeningBalanceDate<=@asOf))
+                    THEN 1 ELSE 0 END AS Value";
+                var hasBankActivity = await _context.Database.SqlQueryRaw<int>(
+                    Sql(bankActivitySql, mySql), Parameters()).SingleAsync(cancellationToken);
+                if (hasBankActivity == 0)
+                {
+                    return report;
+                }
                 report.Checks.Add(new ReconciliationCheckDto { Id = "empty-coverage", Group = "Ledger controls", Title = "Data coverage", Status = "Review", Explanation = "No eligible source documents or posted journals exist through this cutoff. Zero balances do not establish posting completeness." });
             }
 

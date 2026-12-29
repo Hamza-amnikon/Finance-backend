@@ -1,0 +1,8 @@
+"use client";
+import { t as require_jsx_runtime } from "./react_jsx-runtime.js";
+import { t as createSvgIcon } from "./createSvgIcon-OGMs7j9D.js";
+//#region ../../SPARK-FRONTEND/finance-frontend/node_modules/@mui/icons-material/ShieldRounded.mjs
+var import_jsx_runtime = require_jsx_runtime();
+var ShieldRounded_default = createSvgIcon(/*#__PURE__*/ (0, import_jsx_runtime.jsx)("path", { d: "m11.3 2.26-6 2.25C4.52 4.81 4 5.55 4 6.39v4.7c0 4.83 3.13 9.37 7.43 10.75.37.12.77.12 1.14 0 4.3-1.38 7.43-5.91 7.43-10.75v-4.7c0-.83-.52-1.58-1.3-1.87l-6-2.25c-.45-.18-.95-.18-1.4-.01" }), "ShieldRounded");
+//#endregion
+export { ShieldRounded_default as default };

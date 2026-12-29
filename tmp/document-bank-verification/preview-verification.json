@@ -1,0 +1,92 @@
+{
+  "renderedPreviews": 14,
+  "results": [
+    {
+      "kind": "invoice",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-invoice-preview.html"
+    },
+    {
+      "kind": "quotation",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-quotation-preview.html"
+    },
+    {
+      "kind": "credit-note",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-credit-note-preview.html"
+    },
+    {
+      "kind": "payment-receipt",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-payment-receipt-preview.html"
+    },
+    {
+      "kind": "purchase-order",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-purchase-order-preview.html"
+    },
+    {
+      "kind": "bill",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-bill-preview.html"
+    },
+    {
+      "kind": "internal-payment-request",
+      "branchId": 1,
+      "bankSectionAbsent": true,
+      "filename": "branch-1-internal-payment-request-preview.html"
+    },
+    {
+      "kind": "invoice",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-invoice-preview.html"
+    },
+    {
+      "kind": "quotation",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-quotation-preview.html"
+    },
+    {
+      "kind": "credit-note",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-credit-note-preview.html"
+    },
+    {
+      "kind": "payment-receipt",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-payment-receipt-preview.html"
+    },
+    {
+      "kind": "purchase-order",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-purchase-order-preview.html"
+    },
+    {
+      "kind": "bill",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-bill-preview.html"
+    },
+    {
+      "kind": "internal-payment-request",
+      "branchId": 2,
+      "bankSectionAbsent": true,
+      "filename": "branch-2-internal-payment-request-preview.html"
+    }
+  ],
+  "liveRecordsCreated": 0,
+  "emailsSent": 0,
+  "method": "Production React document components rendered to static HTML with current branch profiles"
+}

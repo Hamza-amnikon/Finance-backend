@@ -1,0 +1,41 @@
+{
+  "sales": [],
+  "expenses": {
+    "bills": 0,
+    "expenses": 0,
+    "credits": 0,
+    "net": 0,
+    "tax": 0,
+    "total": 0,
+    "paid": 0,
+    "balance": 0,
+    "overdue": 0
+  },
+  "aging": [
+    {
+      "bucket": "Not yet due",
+      "balance": 0
+    },
+    {
+      "bucket": "1–30 days",
+      "balance": 0
+    },
+    {
+      "bucket": "31–60 days",
+      "balance": 0
+    },
+    {
+      "bucket": "61–90 days",
+      "balance": 0
+    },
+    {
+      "bucket": "Over 90 days",
+      "balance": 0
+    },
+    {
+      "bucket": "No due date",
+      "balance": 0
+    }
+  ],
+  "explanation": "Sales summaries are empty, rather than displaying zero-valued currency cards. Expense and aging summaries calculate zero."
+}

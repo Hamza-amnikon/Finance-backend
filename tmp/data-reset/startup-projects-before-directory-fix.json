@@ -1,0 +1,18 @@
+[
+  "AccountingService.API\\AccountingService.API.csproj",
+  "BankingService.API\\BankingService.API.csproj",
+  "BillService.API\\BillService.API.csproj",
+  "ClientService.API\\ClientService.API.csproj",
+  "DashboardService.API\\DashboardService.API.csproj",
+  "ExchangeRateService.API\\ExchangeRateService.API.csproj",
+  "ExpenseService.API\\ExpenseService.API.csproj",
+  "PaymentMadeService.API\\PaymentMadeService.API.csproj",
+  "PurchaseOrderService.API\\PurchaseOrderService.API.csproj",
+  "SalesEstimateService.API\\SalesEstimateService.API.csproj",
+  "SalesInvoiceService.API\\SalesInvoiceService.API.csproj",
+  "VendorCreditService.API\\VendorCreditService.API.csproj",
+  "VendorService.API\\VendorService.API.csproj",
+  "RoleService.API\\RoleService.API.csproj",
+  "PermissionService.API\\PermissionService.API.csproj",
+  "AuthService.API\\AuthService.API.csproj"
+]

@@ -1,0 +1,19 @@
+{
+  "branches": 2,
+  "generated": [
+    "branch-1-invoice.pdf",
+    "branch-1-quotation.pdf",
+    "branch-1-credit-note.pdf",
+    "branch-1-payment-receipt.pdf",
+    "branch-1-purchase-order.pdf",
+    "branch-1-bill.pdf",
+    "branch-2-invoice.pdf",
+    "branch-2-quotation.pdf",
+    "branch-2-credit-note.pdf",
+    "branch-2-payment-receipt.pdf",
+    "branch-2-purchase-order.pdf",
+    "branch-2-bill.pdf"
+  ],
+  "liveRecordsCreated": 0,
+  "emailsSent": 0
+}

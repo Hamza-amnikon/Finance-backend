@@ -1,0 +1,23 @@
+Amnikon Technologies
+Arihant aura ,Turbhe
+CR Number: 123456788999
+GSTIN: 12334456788 PAYMENT RECEIPT
+CHECK-PAY-2
+Date: 29 Dec 2026
+Recorded
+Received From,
+Verification customer
+Verification only - not a saved transaction
+Invoice: CHECK-INV-2
+Payment date: 29 Dec 2026
+Billing Branch: Turbhe
+Currency: INR
+Payment Details
+Payment Mode Reference Receiving Bank Amount Received
+Cash INR 0.00
+Notes
+Verification sample only
+Amount received INR 0.00
+This receipt confirms the payment recorded against the invoice above.
+The invoice shows its current outstanding balance.
++91 9594903242     accounts@amnikontechnologies.com

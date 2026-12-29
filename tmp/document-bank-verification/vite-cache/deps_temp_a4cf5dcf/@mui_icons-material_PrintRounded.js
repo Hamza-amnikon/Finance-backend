@@ -1,0 +1,8 @@
+"use client";
+import { t as require_jsx_runtime } from "./react_jsx-runtime.js";
+import { t as createSvgIcon } from "./createSvgIcon-OGMs7j9D.js";
+//#region ../../SPARK-FRONTEND/finance-frontend/node_modules/@mui/icons-material/PrintRounded.mjs
+var import_jsx_runtime = require_jsx_runtime();
+var PrintRounded_default = createSvgIcon(/*#__PURE__*/ (0, import_jsx_runtime.jsx)("path", { d: "M19 8H5c-1.66 0-3 1.34-3 3v4c0 1.1.9 2 2 2h2v2c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-2h2c1.1 0 2-.9 2-2v-4c0-1.66-1.34-3-3-3m-4 11H9c-.55 0-1-.45-1-1v-4h8v4c0 .55-.45 1-1 1m4-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m-2-9H7c-.55 0-1 .45-1 1v2c0 .55.45 1 1 1h10c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1" }), "PrintRounded");
+//#endregion
+export { PrintRounded_default as default };
