@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SparkFinance.Http;
 using Microsoft.EntityFrameworkCore;
 using SalesInvoiceService.API.Data;
 using SalesInvoiceService.API.Models;
@@ -17,6 +18,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpGet]
+        [FinancePageAccess("/reports/sales")]
         public async Task<IActionResult> Get(
             [FromQuery] DateOnly fromDate,
             [FromQuery] DateOnly toDate,
@@ -32,8 +34,10 @@ namespace SalesInvoiceService.API.Controllers
             }
 
             // Read-only reporting: no changes to document, payment or posting workflows.
+            var scope = FinancePageAccessFilter.Scope(HttpContext);
             var invoices = await _context.SalesInvoices.AsNoTracking()
                 .Where(row => row.Status == SalesInvoiceStatus.Issued && row.InvoiceDate <= toDate)
+                .Where(row => scope.Branches == null || scope.Branches.Contains(row.Branch))
                 .Select(row => new
                 {
                     row.Id,
@@ -57,6 +61,7 @@ namespace SalesInvoiceService.API.Controllers
                     row.CreditNoteDate <= toDate &&
                     row.SalesInvoice.Status == SalesInvoiceStatus.Issued &&
                     row.SalesInvoice.InvoiceDate <= toDate)
+                .Where(row => scope.Branches == null || scope.Branches.Contains(row.SalesInvoice.Branch))
                 .Select(row => new
                 {
                     row.Id,
@@ -75,10 +80,13 @@ namespace SalesInvoiceService.API.Controllers
                 .Where(row => row.PaymentDate <= toDate &&
                     row.SalesInvoice.Status == SalesInvoiceStatus.Issued &&
                     row.SalesInvoice.InvoiceDate <= toDate)
+                .Where(row => scope.Branches == null || scope.Branches.Contains(row.SalesInvoice.Branch))
                 .Select(row => new { row.SalesInvoiceId, row.PaymentDate, row.Amount })
                 .ToListAsync(cancellationToken);
             var applications = await _context.CustomerCreditApplications.AsNoTracking()
                 .Where(row => row.AppliedAtUtc < toDate.AddDays(1).ToDateTime(TimeOnly.MinValue))
+                .Where(row => scope.Branches == null ||
+                    (scope.Branches.Contains(row.SourceInvoice.Branch) && scope.Branches.Contains(row.TargetInvoice.Branch)))
                 .Select(row => new { row.TargetInvoiceId, row.SourceInvoiceId, row.Amount })
                 .ToListAsync(cancellationToken);
             var creditTotals = credits.GroupBy(row => row.SalesInvoiceId)

@@ -165,7 +165,16 @@ try
 
     var controller = new CustomerStatementsController(service);
     Check(await controller.Get(clientId, "Test Office", "USD", to, from, CancellationToken.None)
-        is BadRequestObjectResult, "Reversed dates return HTTP 400.");
+        is StatusCodeResult { StatusCode: 401 }, "Statements reject a missing authenticated request context.");
+    try
+    {
+        await service.GetAsync(clientId, "Test Office", "USD", CancellationToken.None, to, from);
+        throw new InvalidOperationException("Reversed dates were accepted.");
+    }
+    catch (ArgumentException)
+    {
+        Check(true, "The statement calculation still rejects reversed dates.");
+    }
 
     Check((await service.GetAsync(clientId, "Test Office", "USD", CancellationToken.None, from, to))
         .NetBalance == period.NetBalance && await context.SalesInvoices.CountAsync() == 7,

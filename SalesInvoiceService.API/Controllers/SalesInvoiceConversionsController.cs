@@ -17,6 +17,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpPost]
+        [SalesDocumentAccess("/sales/invoices", "create", "estimate")]
         [ProducesResponseType(typeof(SalesInvoiceResponseDto), StatusCodes.Status200OK)]
         public async Task<IActionResult> Create(
             [FromBody] CreateInvoiceFromEstimateDto dto,

@@ -1,0 +1,82 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\EntraAuthentication.Tests\EntraAuthentication.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\EntraAuthentication.Tests\EntraAuthentication.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+PASS: An already cancelled request cannot authenticate.
+PASS: Cancellation during the user lookup is handled without approving an identity.
+PASS: Cancellation during the role lookup is handled without approving an identity.
+PASS: An unrelated provider timeout is not hidden as request cancellation.
+PASS: Cancelling validation rejects only the request and does not clear a valid cookie.
+PASS: A fresh request still validates the existing active user and role.
+PASS: SQL connection failures are recognized.
+PASS: Wrapped SQL failures are recognized.
+PASS: Unrelated application errors are not hidden as database failures.
+PASS: An unavailable database returns 503 instead of an authentication denial.
+PASS: A database failure does not delete or replace the session cookie.
+PASS: The failure response is retryable and cannot be cached.
+PASS: The response explains the outage without exposing connection details.
+PASS: A recovered database request proceeds normally without a service restart.
+PASS: Anonymous requests cannot read page permissions.
+PASS: The existing Admin login succeeds.
+PASS: Admin login preserves Microsoft session cookies in other tabs.
+PASS: Active local Admin requests renew the development cookie.
+PASS: The Admin cookie still works and cannot enter the JWT-only session endpoint.
+PASS: Explicit Admin requests validate the Admin cookie even when a stale Microsoft JWT cookie exists.
+PASS: Selecting Admin authentication cannot grant access without the Admin cookie.
+PASS: An invalid bearer token cannot fall back to a valid Admin cookie.
+PASS: A correctly signed API access token for an approved active user succeeds.
+PASS: The session uses the current database user and role, not the incoming Admin claim.
+PASS: The JWT cannot impersonate the development Admin session or gain an Admin role.
+PASS: An approved Microsoft user can read navigation permissions.
+PASS: Page permissions use the verified database role and ignore a supplied role ID.
+PASS: Page permission responses are not cached.
+PASS: Database-assigned SSO Admin receives full access without changing identity.
+PASS: Removing the Admin role revokes full access on the next request.
+PASS: Inactive users, unknown identities and inactive roles are rejected.
+PASS: Wrong audiences, issuers, signatures, expired tokens, scopes, tenants and clients are rejected.
+PASS: An unconfigured API scope blocks JWT access while existing cookie session and logout still work.
+PASS: Web login challenges the identity provider.
+PASS: A new Microsoft sign-in clears any previous MERIT JWT before authentication.
+PASS: Web login uses authorization code flow with PKCE.
+PASS: The client secret never enters the browser redirect.
+PASS: The callback targets Role Service instead of the frontend.
+PASS: Only the configured frontend can receive the completed sign-in.
+PASS: The backend alone exchanges the authorization code using its credential and PKCE verifier.
+PASS: The Microsoft session cookie is HttpOnly and Secure.
+PASS: The Microsoft ID token is not used as the MERIT session token.
+PASS: The backend issues a signed, expiring MERIT JWT with the existing user and role 14.
+PASS: The MERIT JWT cannot outlive the inactivity limit even when configured for eight hours.
+PASS: The JWT never appears in the redirect URL.
+PASS: Role Service validates its MERIT JWT as a bearer token as well as through the HttpOnly cookie.
+PASS: The MERIT JWT for role 14 does not gain Admin access.
+PASS: Web sessions use the database role and ignore the token's Admin claim.
+PASS: MERIT JWT signatures, issuer, audience, expiry and user subject are verified without cookie fallback.
+PASS: Current database role 14 overrides a token's Admin role claim.
+PASS: Deactivating the assigned role blocks an existing MERIT JWT.
+PASS: Role changes are reflected and identity corrections invalidate the old JWT identity.
+PASS: Microsoft cookies cannot enter the development Admin session.
+PASS: Invalid bearer tokens cannot fall back to the Microsoft cookie.
+PASS: Cookie logout rejects requests without an antiforgery token: BadRequest {"message":"Refresh the page and retry the request with its CSRF token."}
+PASS: Cookie renewal rejects requests without an antiforgery token.
+PASS: An active verified session can be renewed before expiration.
+PASS: Renewal rotates the JWT and keeps the thirty-minute expiry.
+PASS: Verified logout removes only the local Microsoft session.
+PASS: An existing Microsoft cookie stops working when its user is deactivated.
+PASS: Web login challenges the identity provider.
+PASS: A new Microsoft sign-in clears any previous MERIT JWT before authentication.
+PASS: Web login uses authorization code flow with PKCE.
+PASS: The client secret never enters the browser redirect.
+PASS: The callback targets Role Service instead of the frontend.
+PASS: Inactive users cannot receive a Microsoft session after a valid identity-provider callback.
+PASS: Web login challenges the identity provider.
+PASS: A new Microsoft sign-in clears any previous MERIT JWT before authentication.
+PASS: Web login uses authorization code flow with PKCE.
+PASS: The client secret never enters the browser redirect.
+PASS: The callback targets Role Service instead of the frontend.
+PASS: A mismatched ID-token nonce is rejected.
+PASS: Web login challenges the identity provider.
+PASS: A new Microsoft sign-in clears any previous MERIT JWT before authentication.
+PASS: Web login uses authorization code flow with PKCE.
+PASS: The client secret never enters the browser redirect.
+PASS: The callback targets Role Service instead of the frontend.
+PASS: A forged callback state is rejected.
+PASS: Missing server credentials fail only Microsoft login, without changing the Admin setup.
+Web OIDC, cookie and JWT authentication checks passed. No database connections were opened.

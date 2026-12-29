@@ -1,0 +1,37 @@
+[
+  {
+    "label": "Vendors",
+    "status": 401,
+    "noStore": true
+  },
+  {
+    "label": "Customer payments",
+    "status": 401,
+    "noStore": true
+  },
+  {
+    "label": "Statement client lookup",
+    "status": 401,
+    "noStore": true
+  },
+  {
+    "label": "Financial report",
+    "status": 401,
+    "noStore": true
+  },
+  {
+    "label": "Trial balance",
+    "status": 401,
+    "noStore": true
+  },
+  {
+    "label": "Aging report",
+    "status": 401,
+    "noStore": true
+  },
+  {
+    "label": "Reconciliation report",
+    "status": 401,
+    "noStore": true
+  }
+]

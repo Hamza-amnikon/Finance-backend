@@ -32,7 +32,7 @@ namespace ExpenseService.API.Services
                 {
                     "journals" => "/accounting/journal-entries",
                     "role-permissions" => "/settings/role-permissions",
-                    "branch-comparison" => "/reports/branch-comparison",
+                    "branch-comparison" => "/reports/branches",
                     _ => null
                 };
                 if (lookupRoute == null)

@@ -55,4 +55,10 @@
   <ItemGroup>
     <Compile Include="../Shared/Validation/ChequeNumberValidation.cs" Link="Shared/ChequeNumberValidation.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Http/FinancePageAccessFilter.cs" Link="Shared/FinancePageAccessFilter.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Http/FinanceInternalServiceAuthentication.cs" Link="Shared/FinanceInternalServiceAuthentication.cs" />
+  </ItemGroup>
 </Project>

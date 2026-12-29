@@ -2,6 +2,7 @@ using SparkFinance.Database;
 using SparkFinance.Http;
 using SparkFinance.Authentication;
 using AccountingService.API.Authentication;
+using AccountingService.API.Controllers;
 using System.Text.Json.Serialization;
 using AccountingService.API.Data;
 using AccountingService.API.Repositories;
@@ -30,6 +31,7 @@ builder.Services.AddScoped<IGeneralLedgerAccess>(services => services.GetRequire
 builder.Services.AddScoped<IAccountingPageAccess>(services => services.GetRequiredService<GeneralLedgerAccess>());
 builder.Services.AddScoped<AccountingService.API.Controllers.GeneralLedgerAccessFilter>();
 builder.Services.AddScoped<AccountingService.API.Controllers.AccountsAccessFilter>();
+builder.Services.AddScoped<InternalPostingCompanyFilter>();
 builder.Services.AddScoped<AccountingService.API.Controllers.TaxSettingsAccessFilter>();
 builder.Services.AddAntiforgery(options =>
 {

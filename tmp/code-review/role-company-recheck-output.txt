@@ -1,0 +1,10 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\Maintenance\RoleCompanyRecheck\RoleCompanyRecheck.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\Maintenance\RoleCompanyRecheck\RoleCompanyRecheck.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\Maintenance\RoleCompanyRecheck\Program.cs(42,22): warning ASP0000: Calling 'BuildServiceProvider' from application code results in an additional copy of singleton services being created. Consider alternatives such as dependency injecting services as parameters to 'Configure'. (https://aka.ms/AA5k895) [C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\Maintenance\RoleCompanyRecheck\RoleCompanyRecheck.csproj]
+PASS: CA-Dubai all 37 saved page policies, company choices and action grants.
+PASS: CA-Turbhe all 37 saved page policies, company choices and action grants.
+PASS: CEO all 37 saved page policies, company choices and action grants.
+PASS: General Manager all 37 saved page policies, company choices and action grants.
+PASS: Manager all 37 saved page policies, company choices and action grants.
+PASS: Admin all 37 saved page policies, company choices and action grants.
+3589 read-only backend role/company checks passed.

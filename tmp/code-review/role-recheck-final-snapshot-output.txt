@@ -1,0 +1,3 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\Maintenance\PageAccessReview\PageAccessReview.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\Maintenance\PageAccessReview\PageAccessReview.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+Read-only snapshot: 6 roles, 7 users, 37 permission pages, 443 company grants.

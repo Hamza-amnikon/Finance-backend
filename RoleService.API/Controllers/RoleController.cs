@@ -32,6 +32,8 @@ namespace RoleService.API.Controllers
         }
 
         [HttpGet]
+        [Authorize]
+        [ServiceFilter(typeof(RoleManagementPermissionFilter))]
         public async Task<ActionResult<List<Roles>>> GetRoles(
             CancellationToken cancellationToken)
         {
@@ -41,6 +43,8 @@ namespace RoleService.API.Controllers
         }
 
         [HttpGet("statuses")]
+        [Authorize]
+        [ServiceFilter(typeof(RoleManagementPermissionFilter))]
         public IActionResult GetStatuses()
         {
             return Ok(new
@@ -51,6 +55,8 @@ namespace RoleService.API.Controllers
         }
 
         [HttpGet("active")]
+        [Authorize]
+        [ServiceFilter(typeof(RoleManagementPermissionFilter))]
         public async Task<ActionResult<List<Roles>>> GetActiveRoles(
             CancellationToken cancellationToken)
         {
@@ -60,6 +66,8 @@ namespace RoleService.API.Controllers
         }
 
         [HttpGet("{id:int}")]
+        [Authorize]
+        [ServiceFilter(typeof(RoleManagementPermissionFilter))]
         public async Task<ActionResult<Roles>> GetRole(
             int id,
             CancellationToken cancellationToken)

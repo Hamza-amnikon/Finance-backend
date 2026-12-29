@@ -2,17 +2,21 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using PermissionService.API.DTOs;
+using SparkFinance.Http;
 
 namespace PermissionService.API.CallOtherApis
 {
     public class RoleServiceClient : IRoleServiceClient
     {
         private readonly HttpClient _httpClient;
+        private readonly IHttpContextAccessor? _httpContext;
 
         public RoleServiceClient(
-            HttpClient httpClient)
+            HttpClient httpClient,
+            IHttpContextAccessor? httpContext = null)
         {
             _httpClient = httpClient;
+            _httpContext = httpContext;
         }
 
         public async Task<RoleLookupResponse?> GetByIdAsync(
@@ -26,9 +30,9 @@ namespace PermissionService.API.CallOtherApis
                     "Select a valid role.");
             }
 
-            using var response = await _httpClient.GetAsync(
-                $"api/role/{roleId}",
-                cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/role/{roleId}");
+            FinanceSessionForwarding.AttachTo(request, _httpContext?.HttpContext?.Request);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {

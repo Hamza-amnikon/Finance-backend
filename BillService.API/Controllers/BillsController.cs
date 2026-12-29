@@ -100,7 +100,6 @@ namespace BillService.API.Controllers
         }
 
         [HttpGet("document-profile")]
-        [FinanceBranchRead("/purchases/bills")]
         public async Task<IActionResult> DocumentProfile(
             [FromQuery] string branch,
             CancellationToken cancellationToken)
@@ -259,7 +258,6 @@ namespace BillService.API.Controllers
         }
 
         [HttpGet("from-purchase-order/{purchaseOrderId:int:min(1)}")]
-        [FinanceBranchRead("/purchases/bills")]
         public Task<IActionResult> GetByPurchaseOrder(
             int purchaseOrderId,
             CancellationToken cancellationToken)

@@ -3,12 +3,15 @@ using Microsoft.EntityFrameworkCore;
 using SalesInvoiceService.API.Data;
 using SalesInvoiceService.API.DTOs;
 using SalesInvoiceService.API.Models;
+using SalesInvoiceService.API.Services;
 using SparkFinance.Http;
 
 namespace SalesInvoiceService.API.Controllers
 {
     [ApiController]
     [Route("api/organization-profiles")]
+    [FinancePageAccess("/settings/organization")]
+    [ServiceFilter(typeof(OrganizationProfilesAccessFilter))]
     public class OrganizationProfilesController : ControllerBase
     {
         private readonly SalesInvoiceDbContext _context;

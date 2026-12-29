@@ -20,6 +20,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpPost]
+        [SalesDocumentAccess("/sales/payments", "create")]
         public async Task<IActionResult> Create(
             int salesInvoiceId,
             [FromBody] CreateSalesInvoicePaymentDto dto,
@@ -63,6 +64,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpGet]
+        [SalesDocumentAccess("/sales/payments")]
         public async Task<IActionResult> GetSummary(
             int salesInvoiceId,
             CancellationToken cancellationToken)

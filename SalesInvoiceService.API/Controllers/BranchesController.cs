@@ -224,6 +224,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpGet]
+        [FinancePageAccess("/settings/organization", "/sales/invoices", "/sales/estimates", "/purchases/orders", "/purchases/bills", "/sales/payments")]
         public async Task<IActionResult> GetActive(
             CancellationToken cancellationToken)
         {
@@ -232,7 +233,8 @@ namespace SalesInvoiceService.API.Controllers
                 var branches = await _service.GetActiveAsync(
                     cancellationToken);
 
-                return Ok(branches.Select(branch => new
+                var scope = FinancePageAccessFilter.Scope(HttpContext);
+                return Ok(branches.Where(branch => scope.Allows(branch.Name)).Select(branch => new
                 {
                     branch.Id,
                     branch.Name,

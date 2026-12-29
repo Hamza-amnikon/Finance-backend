@@ -15,18 +15,15 @@ namespace VendorService.API.Controllers
         private readonly IVendorService _vendorService;
         private readonly FinanceCompanyAccess _access;
         private readonly ILogger<VendorsController> _logger;
-        private readonly IConfiguration _configuration;
 
         public VendorsController(
             IVendorService vendorService,
             ILogger<VendorsController> logger,
-            IConfiguration configuration,
             FinanceCompanyAccess access)
         {
             _vendorService = vendorService;
             _access = access;
             _logger = logger;
-            _configuration = configuration;
         }
 
         [HttpGet]
@@ -40,9 +37,9 @@ namespace VendorService.API.Controllers
             return ExecuteAsync(async () =>
             {
                 var scope = await GetReadScopeAsync(cancellationToken);
-                if (scope.Status != 200)
+                if (scope.Status != 200 || scope.Branches is { Length: 0 })
                 {
-                    return StatusCode(scope.Status);
+                    return StatusCode(scope.Status == 200 ? 403 : scope.Status);
                 }
 
                 var (vendors, total) =
@@ -72,9 +69,9 @@ namespace VendorService.API.Controllers
             return ExecuteAsync(async () =>
             {
                 var scope = await GetReadScopeAsync(cancellationToken);
-                if (scope.Status != 200)
+                if (scope.Status != 200 || scope.Branches is { Length: 0 })
                 {
-                    return StatusCode(scope.Status);
+                    return StatusCode(scope.Status == 200 ? 403 : scope.Status);
                 }
 
                 var vendor = await _vendorService.GetByIdAsync(
@@ -207,11 +204,6 @@ namespace VendorService.API.Controllers
 
         private Task<FinanceCompanyScope> GetReadScopeAsync(CancellationToken cancellationToken)
         {
-            if (_configuration["Database:Provider"] != "MySql")
-            {
-                return Task.FromResult(new FinanceCompanyScope(200, null));
-            }
-
             Response.Headers.CacheControl = "no-store";
             return _access.GetAsync(Request, "/purchases/vendors", cancellationToken);
         }

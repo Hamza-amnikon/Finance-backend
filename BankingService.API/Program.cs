@@ -42,6 +42,7 @@ builder.Services.AddHttpClient<
         client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
     });
 
+builder.Services.AddTransient<FinanceInternalServiceHandler>();
 builder.Services.AddHttpClient<
     IPaymentAccountingApiService,
     PaymentAccountingApiService>(httpClient =>
@@ -55,7 +56,9 @@ builder.Services.AddHttpClient<
 
         httpClient.BaseAddress = new Uri(baseUrl);
         httpClient.Timeout = TimeSpan.FromSeconds(15);
-    });
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false })
+    .AddHttpMessageHandler<FinanceInternalServiceHandler>();
 
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection")

@@ -1,0 +1,11 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\AgingReports.Tests\AgingReports.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\AgingReports.Tests\AgingReports.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+PASS: Only outstanding issued documents are included
+PASS: Invoice payments, issued credits and applied customer credits reduce the balance
+PASS: Old outstanding invoices remain included
+PASS: Bill payments and applied credits exclude future and voided settlements; missing due date is preserved
+PASS: Draft and future credits are excluded
+PASS: Earlier cutoff ignores later settlements
+PASS: Empty historical range returns no balances
+PASS: Future cutoffs are rejected
+All 8 aging integration checks passed.

@@ -1,0 +1,28 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\ReconciliationReports.Tests\ReconciliationReports.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\ReconciliationReports.Tests\ReconciliationReports.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+PASS: Comparison respects configured currency precision
+PASS: Converted settlements are reviewed without a false cross-currency difference
+PASS: Uncleared cheque is pending, not a missing journal error
+PASS: Payment without a confirmed draft cheque still requires a journal
+PASS: Pending cheque classification never hides duplicate journals
+PASS: Posted invoices match; missing invoice journals are flagged
+PASS: Missing standalone expense and vendor-credit postings are exposed
+PASS: Future, draft and other-company source records are excluded
+PASS: A balanced trial balance does not hide header/line or ownership errors
+PASS: Bank opening balance and posted movements reconcile to the mapped ledger
+PASS: Foreign currency, missing mappings and cross-company mappings are distinguished
+PASS: A posted reimbursement still flags an inappropriate payout account
+PASS: Missing booking rates do not become fabricated zero balances
+PASS: Missing vendor-credit booking rates keep payable comparison in review
+PASS: Completed statement coverage uses the actual cutoff
+PASS: Receivables exclude uncleared cheque settlement and include both sides of credit transfers
+PASS: Payables include unapplied vendor credits once at their posted booking rate
+PASS: Uncleared cheque remains Pending after balance reconciliation
+PASS: Opening-balance differences require review instead of an automatic correction
+PASS: Duplicate bank-to-ledger mappings are detected
+PASS: An empty company is not presented as proof of completeness
+PASS: Earlier cutoff excludes later source records
+PASS: Future cutoffs are rejected
+PASS: Unknown companies are rejected
+PASS: Running checks does not create or repair journal entries
+All 25 reconciliation checks passed.

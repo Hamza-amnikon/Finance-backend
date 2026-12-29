@@ -293,11 +293,6 @@ namespace ExpenseService.API.Controllers
 
         private Task<FinanceCompanyScope> GetCompanyLookupScopeAsync(CancellationToken cancellationToken)
         {
-            if (!_context.Database.IsFinanceMySql())
-            {
-                return Task.FromResult(new FinanceCompanyScope(200, null));
-            }
-
             Response.Headers.CacheControl = "no-store";
             return HttpContext.RequestServices.GetRequiredService<FinanceCompanyAccess>().GetAsync(Request, "/expenses", cancellationToken);
         }

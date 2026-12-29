@@ -5,5 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../AccountingService.API/AccountingService.API.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AccountingService.API/AccountingService.API.csproj" />
+    <Compile Include="../BackendReadAccess.Tests/ReportTestHost.cs" Link="ReportTestHost.cs" />
+  </ItemGroup>
 </Project>

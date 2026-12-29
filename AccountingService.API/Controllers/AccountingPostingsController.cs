@@ -10,6 +10,7 @@ namespace AccountingService.API.Controllers
 {
     [ApiController]
     [Route("api/accounting-postings")]
+    [ServiceFilter(typeof(InternalPostingCompanyFilter))]
     public class AccountingPostingsController
         : ControllerBase
     {
@@ -58,6 +59,7 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpPost("sales-credit-notes")]
+        [FinanceInternalService("sales-credit-notes.post")]
         public async Task<IActionResult> PostSalesCreditNote(
             [FromBody] PostSalesCreditNoteDto dto,
             CancellationToken cancellationToken)
@@ -139,6 +141,7 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpPost("payments-made")]
+        [FinanceInternalService("payments-made.post")]
         public async Task<IActionResult> PostPaymentMade(
             [FromBody] PostPaymentMadeDto dto,
             CancellationToken cancellationToken)
@@ -220,6 +223,7 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpPost("payments-received")]
+        [FinanceInternalService("payments-received.post")]
         public async Task<IActionResult> PostPaymentReceived(
             [FromBody] PostPaymentReceivedDto dto,
             CancellationToken cancellationToken)
@@ -301,6 +305,7 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpPost("purchase-bills")]
+        [FinanceInternalService("purchase-bills.post")]
         public async Task<IActionResult> PostPurchaseBill(
             [FromBody] PostPurchaseBillDto dto,
             CancellationToken cancellationToken)
@@ -349,6 +354,7 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpPost("sales-invoices")]
+        [FinanceInternalService("sales-invoices.post")]
         public async Task<IActionResult> PostSalesInvoice(
             [FromBody] PostSalesInvoiceDto dto,
             CancellationToken cancellationToken)

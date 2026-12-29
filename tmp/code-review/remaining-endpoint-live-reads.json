@@ -1,0 +1,92 @@
+[
+  {
+    "label": "Sales report",
+    "status": 200,
+    "bytes": 6456,
+    "noStore": false
+  },
+  {
+    "label": "Expense report",
+    "status": 200,
+    "bytes": 2028,
+    "noStore": false
+  },
+  {
+    "label": "Organization profiles",
+    "status": 200,
+    "bytes": 43,
+    "noStore": false
+  },
+  {
+    "label": "Invoice payment summary",
+    "status": 200,
+    "bytes": 310,
+    "noStore": false
+  },
+  {
+    "label": "Invoice tax choices",
+    "status": 200,
+    "bytes": 254,
+    "noStore": false
+  },
+  {
+    "label": "Quotation tax choices",
+    "status": 200,
+    "bytes": 254,
+    "noStore": false
+  },
+  {
+    "label": "Bill tax choices",
+    "status": 200,
+    "bytes": 254,
+    "noStore": false
+  },
+  {
+    "label": "Branch directory",
+    "status": 200,
+    "bytes": 168,
+    "noStore": false
+  },
+  {
+    "label": "Role directory",
+    "status": 200,
+    "bytes": 875,
+    "noStore": false
+  },
+  {
+    "label": "Active role directory",
+    "status": 200,
+    "bytes": 875,
+    "noStore": false
+  },
+  {
+    "label": "Previously fixed vendor list",
+    "status": 401,
+    "bytes": 165,
+    "noStore": true
+  },
+  {
+    "label": "Bank accounts control",
+    "status": 401,
+    "bytes": 165,
+    "noStore": true
+  },
+  {
+    "label": "Expenses bank lookup control",
+    "status": 401,
+    "bytes": 165,
+    "noStore": false
+  },
+  {
+    "label": "User management control",
+    "status": 401,
+    "bytes": 0,
+    "noStore": false
+  },
+  {
+    "label": "Permission management control",
+    "status": 401,
+    "bytes": 55,
+    "noStore": false
+  }
+]

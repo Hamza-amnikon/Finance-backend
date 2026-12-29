@@ -1,0 +1,115 @@
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\RemainingBackendAccess.Tests\RemainingBackendAccess.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+C:\Users\2020023\MahinoorCode\SPARK-BACKEND\finance-backend\RemainingBackendAccess.Tests\RemainingBackendAccess.Tests.csproj : warning NU1903: Package 'Microsoft.Bcl.Cryptography' 10.0.2 has a known high severity vulnerability, https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+PASS: SqlServer anonymous POST rejected: /api/accounting-postings/sales-invoices
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer anonymous POST rejected: /api/accounting-postings/sales-credit-notes
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer anonymous POST rejected: /api/accounting-postings/purchase-bills
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer anonymous POST rejected: /api/accounting-postings/payments-received
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer anonymous POST rejected: /api/accounting-postings/payments-made
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer anonymous POST rejected: /api/sales-invoices/1/payments
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer anonymous POST rejected: /api/sales-invoices/from-estimate
+PASS: Anonymous writes never reach a data service
+PASS: SqlServer other-company details blocked: /api/expenses/bank-accounts?companyId=2
+PASS: SqlServer other-company details blocked: /api/bank-transfers/1
+PASS: SqlServer worker identity and company scope: 401
+PASS: Rejected worker requests never reach posting
+PASS: SqlServer worker identity and company scope: 200
+PASS: Rejected worker requests never reach posting
+PASS: SqlServer worker identity and company scope: 403
+PASS: Rejected worker requests never reach posting
+PASS: SqlServer worker identity and company scope: 403
+PASS: Rejected worker requests never reach posting
+PASS: SqlServer worker identity and company scope: 401
+PASS: Rejected worker requests never reach posting
+PASS: A valid worker key cannot enter an ungranted operation
+PASS: SqlServer saved Create action enforced for none
+PASS: SqlServer saved Create action enforced for reader
+PASS: SqlServer saved Create action enforced for writer
+PASS: SqlServer saved Create action enforced for none
+PASS: SqlServer saved Create action enforced for reader
+PASS: SqlServer saved Create action enforced for writer
+PASS: SqlServer scoped read: /api/sales-invoices/2/payments
+PASS: SqlServer scoped read: /api/sales-invoices/1/payments
+PASS: SqlServer scoped read: /api/sales-invoices/tax-settings?branch=Other&invoiceDate=2026-01-01
+PASS: SqlServer scoped read: /api/sales-invoices/tax-settings?branch=Allowed&invoiceDate=2026-01-01
+PASS: SqlServer scoped read: /api/organization-profiles
+PASS: Void requires its saved action and the payment's actual company: 401
+PASS: Void requires its saved action and the payment's actual company: 403
+PASS: Void requires its saved action and the payment's actual company: 200
+PASS: Void requires its saved action and the payment's actual company: 404
+PASS: PaymentMadeReversalsController validates source and original journal companies, fixture 1
+PASS: PaymentMadeReversalsController validates source and original journal companies, fixture 2
+PASS: PaymentMadeReversalsController validates source and original journal companies, fixture 3
+PASS: PaymentMadeReversalsController validates source and original journal companies, fixture 99
+PASS: PurchaseBillReversalsController validates source and original journal companies, fixture 1
+PASS: PurchaseBillReversalsController validates source and original journal companies, fixture 2
+PASS: PurchaseBillReversalsController validates source and original journal companies, fixture 3
+PASS: PurchaseBillReversalsController validates source and original journal companies, fixture 99
+PASS: Payment maintenance rejects missing action grants and other-company receipts before resolution
+PASS: Payment maintenance rejects missing action grants and other-company receipts before resolution
+PASS: MySql anonymous POST rejected: /api/accounting-postings/sales-invoices
+PASS: Anonymous writes never reach a data service
+PASS: MySql anonymous POST rejected: /api/accounting-postings/sales-credit-notes
+PASS: Anonymous writes never reach a data service
+PASS: MySql anonymous POST rejected: /api/accounting-postings/purchase-bills
+PASS: Anonymous writes never reach a data service
+PASS: MySql anonymous POST rejected: /api/accounting-postings/payments-received
+PASS: Anonymous writes never reach a data service
+PASS: MySql anonymous POST rejected: /api/accounting-postings/payments-made
+PASS: Anonymous writes never reach a data service
+PASS: MySql anonymous POST rejected: /api/sales-invoices/1/payments
+PASS: Anonymous writes never reach a data service
+PASS: MySql anonymous POST rejected: /api/sales-invoices/from-estimate
+PASS: Anonymous writes never reach a data service
+PASS: MySql other-company details blocked: /api/expenses/bank-accounts?companyId=2
+PASS: MySql other-company details blocked: /api/bank-transfers/1
+PASS: MySql worker identity and company scope: 401
+PASS: Rejected worker requests never reach posting
+PASS: MySql worker identity and company scope: 200
+PASS: Rejected worker requests never reach posting
+PASS: MySql worker identity and company scope: 403
+PASS: Rejected worker requests never reach posting
+PASS: MySql worker identity and company scope: 403
+PASS: Rejected worker requests never reach posting
+PASS: MySql worker identity and company scope: 401
+PASS: Rejected worker requests never reach posting
+PASS: A valid worker key cannot enter an ungranted operation
+PASS: MySql saved Create action enforced for none
+PASS: MySql saved Create action enforced for reader
+PASS: MySql saved Create action enforced for writer
+PASS: MySql saved Create action enforced for none
+PASS: MySql saved Create action enforced for reader
+PASS: MySql saved Create action enforced for writer
+PASS: MySql scoped read: /api/sales-invoices/2/payments
+PASS: MySql scoped read: /api/sales-invoices/1/payments
+PASS: MySql scoped read: /api/sales-invoices/tax-settings?branch=Other&invoiceDate=2026-01-01
+PASS: MySql scoped read: /api/sales-invoices/tax-settings?branch=Allowed&invoiceDate=2026-01-01
+PASS: MySql scoped read: /api/organization-profiles
+PASS: Void requires its saved action and the payment's actual company: 401
+PASS: Void requires its saved action and the payment's actual company: 403
+PASS: Void requires its saved action and the payment's actual company: 200
+PASS: Void requires its saved action and the payment's actual company: 404
+PASS: Worker credentials come from server configuration, replacing supplied service headers
+PASS: Posting credentials are not attached to company lookups
+PASS: Worker credentials cannot be sent to a different origin
+PASS: Unconfigured workers fail before sending a posting request
+PASS: Role directory GET, fixture role 0: 401
+PASS: Role directory GET, fixture role 1: 200
+PASS: Role directory GET, fixture role 2: 200
+PASS: Role directory GET, fixture role 3: 200
+PASS: Role directory GET, fixture role 4: 403
+PASS: Role directory GET, fixture role 5: 403
+PASS: Role directory GET, fixture role 6: 403
+PASS: Role directory GET, fixture role 7: 403
+PASS: Role directory POST, fixture role 2: 403
+PASS: Role directory POST, fixture role 1: 403
+PASS: Role directory POST, fixture role 8: 200
+PASS: Role directory DELETE, fixture role 8: 403
+PASS: Role lookup uses its configured service
+PASS: Role lookup forwards session credentials without trusting supplied roles or worker keys
+112 remaining-access HTTP checks passed. No live records or grants changed.

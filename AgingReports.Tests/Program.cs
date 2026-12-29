@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Net;
-using System.Text;
 using System.Text.Json.Nodes;
 using AccountingService.API.Data;
 using Microsoft.Data.SqlClient;
@@ -11,8 +9,7 @@ var connection = $"Server=(localdb)\\MSSQLLocalDB;Database={database};Trusted_Co
 await using var master = new SqlConnection("Server=(localdb)\\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True");
 await master.OpenAsync();
 var created = false;
-Process? server = null;
-var output = new StringBuilder();
+ReportTestHost? server = null;
 var checks = 0;
 void Check(
     bool condition,
@@ -73,74 +70,8 @@ try
                 ).ExecuteNonQueryAsync();
     }
 
-    var start = new ProcessStartInfo("dotnet")
-    {
-        UseShellExecute = false,
-        CreateNoWindow = true,
-        RedirectStandardOutput = true,
-        RedirectStandardError = true,
-        WorkingDirectory = Path.GetDirectoryName(typeof(AccountingDbContext).Assembly.Location)!
-    };
-    start.ArgumentList.Add(typeof(AccountingDbContext).Assembly.Location);
-    start.ArgumentList.Add("--urls");
-    start.ArgumentList.Add("http://127.0.0.1:5401");
-    start.Environment["ConnectionStrings__DefaultConnection"] = connection;
-    start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-    server = new Process
-    {
-        StartInfo = start
-    };
-    server.OutputDataReceived += (
-        _,
-        e
-    ) =>
-    {
-        if (e.Data != null)
-        {
-            lock (output)
-                output.AppendLine(e.Data);
-        }
-    };
-    server.ErrorDataReceived += (
-        _,
-        e
-    ) =>
-    {
-        if (e.Data != null)
-        {
-            lock (output)
-                output.AppendLine(e.Data);
-        }
-    };
-    server.Start();
-    server.BeginOutputReadLine();
-    server.BeginErrorReadLine();
-    using var client = new HttpClient
-    {
-        BaseAddress = new Uri("http://127.0.0.1:5401"),
-        Timeout = TimeSpan.FromSeconds(15)
-    };
-    for (var attempt = 0; ; attempt++)
-    {
-        try
-        {
-            using var ping = await client.GetAsync("/api/aging-reports");
-            if (ping.StatusCode == HttpStatusCode.BadRequest)
-            {
-                break;
-            }
-        }
-        catch (HttpRequestException)
-        {
-        }
-
-        if (attempt >= 60 || server.HasExited)
-        {
-            throw new Exception("Test server did not start: " + output);
-        }
-
-        await Task.Delay(200);
-    }
+    server = await ReportTestHost.StartAsync(connection);
+    var client = server.Client;
 
     async Task<JsonArray> Rows(string date)
     {
@@ -148,7 +79,7 @@ try
         var text = await response.Content.ReadAsStringAsync();
         if (!response.IsSuccessStatusCode)
         {
-            throw new Exception(text + output);
+            throw new Exception(text);
         }
 
         return JsonNode.Parse(text)!["rows"]!.AsArray();
@@ -183,13 +114,10 @@ try
 }
 finally
 {
-    if (server is { HasExited: false })
+    if (server != null)
     {
-        server.Kill(entireProcessTree: true);
-        await server.WaitForExitAsync();
+        await server.DisposeAsync();
     }
-
-    server?.Dispose();
     if (!database.StartsWith("OrbitAgingTests_", StringComparison.Ordinal) || database.Length != 48)
     {
         throw new Exception("Unexpected test database name.");

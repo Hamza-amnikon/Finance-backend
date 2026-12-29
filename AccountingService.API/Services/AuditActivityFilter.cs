@@ -21,7 +21,7 @@ namespace AccountingService.API.Services
                     SELECT [key] COLLATE Latin1_General_100_BIN2 AS [key],
                         [value] COLLATE Latin1_General_100_BIN2 AS [value], [type]
                     FROM OPENJSON(CASE WHEN e.AfterJson COLLATE Latin1_General_100_BIN2 =
-                (LEFT(e.BeforeJson, LEN(e.BeforeJson) - 1) +
+                (LEFT(e.BeforeJson, CASE WHEN LEN(e.BeforeJson)>0 THEN LEN(e.BeforeJson)-1 ELSE 0 END) +
                 N',"Other fields changed (values excluded)":"NextAttemptAtUtc, UpdatedAtUtc"' +
                 NCHAR(125)) COLLATE Latin1_General_100_BIN2 THEN NCHAR(123) + NCHAR(125)
                         WHEN ISJSON(e.BeforeJson) = 1 THEN e.BeforeJson ELSE NCHAR(123) + NCHAR(125) END)
@@ -29,7 +29,7 @@ namespace AccountingService.API.Services
                     SELECT [key] COLLATE Latin1_General_100_BIN2,
                         [value] COLLATE Latin1_General_100_BIN2, [type]
                     FROM OPENJSON(CASE WHEN e.AfterJson COLLATE Latin1_General_100_BIN2 =
-                (LEFT(e.BeforeJson, LEN(e.BeforeJson) - 1) +
+                (LEFT(e.BeforeJson, CASE WHEN LEN(e.BeforeJson)>0 THEN LEN(e.BeforeJson)-1 ELSE 0 END) +
                 N',"Other fields changed (values excluded)":"NextAttemptAtUtc, UpdatedAtUtc"' +
                 NCHAR(125)) COLLATE Latin1_General_100_BIN2 THEN NCHAR(123) + NCHAR(125)
                         WHEN ISJSON(e.AfterJson) = 1 THEN e.AfterJson ELSE NCHAR(123) + NCHAR(125) END)
@@ -43,7 +43,7 @@ namespace AccountingService.API.Services
             (
                 SELECT 1 FROM STRING_SPLIT(
                     ISNULL(JSON_VALUE(CASE WHEN e.AfterJson COLLATE Latin1_General_100_BIN2 =
-                (LEFT(e.BeforeJson, LEN(e.BeforeJson) - 1) +
+                (LEFT(e.BeforeJson, CASE WHEN LEN(e.BeforeJson)>0 THEN LEN(e.BeforeJson)-1 ELSE 0 END) +
                 N',"Other fields changed (values excluded)":"NextAttemptAtUtc, UpdatedAtUtc"' +
                 NCHAR(125)) COLLATE Latin1_General_100_BIN2 THEN NCHAR(123) + NCHAR(125) WHEN ISJSON(e.AfterJson) = 1 THEN e.AfterJson ELSE NCHAR(123) + NCHAR(125) END, '$."Other fields changed (values excluded)"'), N''), N',') item
                 WHERE LTRIM(RTRIM(item.[value])) NOT IN (N'', N'NextAttemptAtUtc', N'UpdatedAtUtc')
@@ -97,8 +97,8 @@ namespace AccountingService.API.Services
             var predicate = activity switch
             {
                 null or "" or "All" => "1 = 1",
-                "Business" => "e.Action <> N'Snapshot' AND NOT (" + Technical + ")",
-                "Technical" => Technical,
+                "Business" => "e.IsRoutineSynchronization = 0 AND e.Action <> N'Snapshot' AND NOT (" + Technical + ")",
+                "Technical" => "e.IsRoutineSynchronization = 1",
                 "Snapshots" => "e.Action = N'Snapshot'",
                 _ => throw new ValidationException("Select Business, Technical, Snapshots or All activity.")
             };
@@ -122,6 +122,13 @@ namespace AccountingService.API.Services
                 ) mapped ON mapped.AccountingCompanyId = e.CompanyId
                 WHERE
                 """ + " " + predicate;
+
+            if (activity == "Technical")
+            {
+                var comparison = sql[..sql.LastIndexOf("WHERE", StringComparison.Ordinal)] +
+                    " WHERE e.IsRoutineSynchronization = 0 AND (" + Technical + ")";
+                sql += " UNION ALL " + comparison;
+            }
 
             return context.AuditEvents.FromSqlRaw(sql).AsNoTracking();
         }

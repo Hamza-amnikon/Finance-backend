@@ -118,6 +118,11 @@ builder.Services.AddHttpClient<
 
         client.Timeout = TimeSpan.FromSeconds(
             roleServiceTimeoutSeconds.Value);
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        UseCookies = false,
+        AllowAutoRedirect = false
     });
 
 var companyServiceSection =

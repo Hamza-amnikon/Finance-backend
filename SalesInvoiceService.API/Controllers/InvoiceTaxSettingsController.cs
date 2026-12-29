@@ -17,6 +17,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpGet]
+        [SalesDocumentAccess("/sales/invoices", "view", "branch")]
         public async Task<IActionResult> Choices(
             [FromQuery] string branch,
             [FromQuery] DateOnly invoiceDate,
