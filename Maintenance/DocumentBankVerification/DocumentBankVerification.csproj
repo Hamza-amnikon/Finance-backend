@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RunWorkingDirectory>$(MSBuildProjectDirectory)/../..</RunWorkingDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../SalesInvoiceService.API/SalesInvoiceService.API.csproj" />
+        <ProjectReference Include="../../PurchaseOrderService.API/PurchaseOrderService.API.csproj" Aliases="OrderApi" />
+        <ProjectReference Include="../../BillService.API/BillService.API.csproj" Aliases="BillApi" />
+    </ItemGroup>
+</Project>

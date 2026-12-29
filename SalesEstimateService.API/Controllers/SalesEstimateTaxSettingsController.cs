@@ -17,6 +17,7 @@ namespace SalesEstimateService.API.Controllers
         }
 
         [HttpGet]
+        [FinancePageAccess("/sales/estimates")]
         public async Task<IActionResult> Choices(
             [FromQuery] string branch,
             [FromQuery] DateOnly estimateDate,
@@ -24,6 +25,10 @@ namespace SalesEstimateService.API.Controllers
         {
             try
             {
+                if (!FinancePageAccessFilter.Scope(HttpContext).Allows(branch?.Trim()))
+                {
+                    return StatusCode(403);
+                }
                 return Ok(await _tax.ChoicesAsync(branch, estimateDate, cancellationToken));
             }
             catch (ArgumentException exception)

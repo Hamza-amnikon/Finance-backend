@@ -17,6 +17,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         [HttpPost]
+        [SalesDocumentAccess("/sales/payments", "void", "payment")]
         public async Task<IActionResult> Void(
             int paymentId,
             VoidReceivedPaymentRequest request,

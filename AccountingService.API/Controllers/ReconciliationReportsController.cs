@@ -22,6 +22,7 @@ namespace AccountingService.API.Controllers
         }
 
         [HttpGet]
+        [CompanyRead("reports.reconciliation")]
         public async Task<IActionResult> Get(
             [FromQuery] int companyId,
             [FromQuery] DateOnly asOf,

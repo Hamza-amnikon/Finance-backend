@@ -12,15 +12,23 @@ namespace SparkFinance.Http
         IConfiguration configuration,
         ILogger<FinanceCompanyAccess> logger)
     {
-        public static Task<FinanceCompanyScope> GetMySqlReadScopeAsync(HttpContext? context, string route, CancellationToken cancellationToken)
+        public static async Task<FinanceCompanyScope> GetReadScopeAsync(
+            HttpContext? context,
+            string route,
+            CancellationToken cancellationToken)
         {
-            if (context?.RequestServices?.GetService<IConfiguration>()?["Database:Provider"] != "MySql")
+            if (context == null)
             {
-                return Task.FromResult(new FinanceCompanyScope(200, null));
+                return new FinanceCompanyScope(401, []);
             }
 
             context.Response.Headers.CacheControl = "no-store";
-            return context.RequestServices.GetRequiredService<FinanceCompanyAccess>().GetAsync(context.Request, route, cancellationToken);
+            var scope = await context.RequestServices.GetRequiredService<FinanceCompanyAccess>()
+                .GetAsync(context.Request, route, cancellationToken);
+
+            return scope.Status == 200 && scope.Branches is { Length: 0 }
+                ? scope with { Status = 403 }
+                : scope;
         }
 
         public async Task<FinanceCompanyScope> GetAsync(

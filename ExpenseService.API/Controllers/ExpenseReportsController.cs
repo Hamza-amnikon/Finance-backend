@@ -23,6 +23,7 @@ namespace ExpenseService.API.Controllers
         }
 
         [HttpGet]
+        [FinancePageAccess("/reports/expenses")]
         public async Task<IActionResult> Get(
             [FromQuery] DateOnly fromDate,
             [FromQuery] DateOnly toDate,
@@ -39,7 +40,14 @@ namespace ExpenseService.API.Controllers
 
             // Read-only cross-module reporting against the existing shared database.
             // Bill payments and credit applications settle balances; they are not new costs.
-            const string sql = @"
+            var scope = FinancePageAccessFilter.Scope(HttpContext);
+            var restriction = new FinanceSqlScope();
+            var billScope = restriction.In("b.Branch", scope.Branches?.Cast<object>());
+            var creditScope = restriction.In("v.Branch", scope.Branches?.Cast<object>());
+            var paymentScope = restriction.In("p.Branch", scope.Branches?.Cast<object>());
+            var expenseScope = restriction.In("e.CompanyId", scope.CompanyIds?.Cast<object>());
+            var claimScope = restriction.In("c.CompanyId", scope.CompanyIds?.Cast<object>());
+            var sql = $@"
                 WITH billBalances AS
                 (
                     SELECT b.*, COALESCE(p.Paid, 0) AS Paid,
@@ -52,7 +60,7 @@ namespace ExpenseService.API.Controllers
                         WHERE BillId = b.Id AND Status = N'Recorded' AND PaymentDate <= @to) p
                     OUTER APPLY (SELECT SUM(Amount) AS Applied FROM purchases.VendorCreditApplications
                         WHERE BillId = b.Id AND Status = N'Applied' AND ApplicationDate <= @to) a
-                    WHERE b.Status = N'Issued' AND b.BillDate BETWEEN @from AND @to
+                    WHERE b.Status = N'Issued' AND b.BillDate BETWEEN @from AND @to AND {billScope}
                 )
                 SELECT Id, N'Bill' AS Type, COALESCE(BillNumber, N'') AS Number,
                     CONVERT(nvarchar(100), VendorId) AS PartyKey, VendorName AS PartyName,
@@ -67,7 +75,7 @@ namespace ExpenseService.API.Controllers
                     N'Bills (uncategorized)', v.Currency, v.CreditDate, NULL,
                     -(v.GrandTotal - v.TaxTotal), -v.TaxTotal, -v.GrandTotal, 0, 0, N'Issued'
                 FROM purchases.VendorCredits v
-                WHERE v.Status = N'Issued' AND v.CreditDate BETWEEN @from AND @to
+                WHERE v.Status = N'Issued' AND v.CreditDate BETWEEN @from AND @to AND {creditScope}
                 UNION ALL
                 SELECT e.Id, N'Expense', CASE WHEN e.Reference = N'' THEN CONCAT(N'EXP-', e.Id) ELSE e.Reference END,
                     CONCAT(N'expense:', e.CompanyId, N':', e.Supplier), e.Supplier,
@@ -79,28 +87,28 @@ namespace ExpenseService.API.Controllers
                 OUTER APPLY (SELECT COUNT(*) AS Matches, MIN(b.Name) AS Branch
                     FROM amnikon.Branches b
                     WHERE b.Name = c.Name OR b.CompanyName = c.Name OR CHARINDEX(b.Name, c.Name) > 0) m
-                WHERE e.Status = N'Recorded' AND e.Date BETWEEN @from AND @to
+                WHERE e.Status = N'Recorded' AND e.Date BETWEEN @from AND @to AND {expenseScope}
                 UNION ALL
                 SELECT p.Id, N'Payment', p.PaymentNumber, CONVERT(nvarchar(100), p.VendorId),
                     p.VendorName, p.Branch, N'Bill payments', p.Currency, p.PaymentDate, NULL,
                     0, 0, p.Amount, 0, 0, N'Recorded'
                 FROM purchases.PaymentsMade p
                 INNER JOIN purchases.Bills b ON b.Id = p.BillId AND b.Status = N'Issued'
-                WHERE p.Status = N'Recorded' AND p.PaymentDate BETWEEN @from AND @to
+                WHERE p.Status = N'Recorded' AND p.PaymentDate BETWEEN @from AND @to AND {paymentScope}
                 UNION ALL
                 SELECT c.Id, N'Claim', c.Reference, CONCAT(N'claim:', c.CreatedBy), c.Employee,
                     c.Branch, c.Category, c.Currency, c.ApprovedDate, NULL, c.Amount, 0, c.Amount,
                     CASE WHEN c.PaidDate <= @to THEN 0 ELSE c.Amount END, 0,
                     CASE WHEN c.PaidDate <= @to THEN N'Paid' ELSE N'Approved' END
                 FROM expenses.ExpenseClaims c
-                WHERE c.Status IN (N'Approved', N'Paid') AND c.ApprovedDate BETWEEN @from AND @to
+                WHERE c.Status IN (N'Approved', N'Paid') AND c.ApprovedDate BETWEEN @from AND @to AND {claimScope}
                 UNION ALL
                 SELECT c.Id, N'ClaimPayment', c.PaymentReference, CONCAT(N'claim:', c.CreatedBy), c.Employee,
                     c.Branch, c.Category, c.Currency, c.PaidDate, NULL, 0, 0, c.Amount, 0, 0, N'Paid'
                 FROM expenses.ExpenseClaims c
-                WHERE c.Status = N'Paid' AND c.PaidDate BETWEEN @from AND @to
+                WHERE c.Status = N'Paid' AND c.PaidDate BETWEEN @from AND @to AND {claimScope}
                 ORDER BY Date DESC, Type, Id";
-            const string mySql = @"
+            var mySql = $@"
                 WITH billBalances AS (
                     SELECT b.Id, b.BillNumber, b.VendorId, b.VendorName, b.Branch, b.Currency,
                         b.BillDate, b.DueDate, b.GrandTotal, b.TaxTotal,
@@ -108,7 +116,7 @@ namespace ExpenseService.API.Controllers
                             WHERE p.BillId=b.Id AND p.Status='Recorded' AND p.PaymentDate<=@to),0) AS Paid,
                         COALESCE((SELECT SUM(a.Amount) FROM purchases__VendorCreditApplications a
                             WHERE a.BillId=b.Id AND a.Status='Applied' AND a.ApplicationDate<=@to),0) AS Applied
-                    FROM purchases__Bills b WHERE b.Status='Issued' AND b.BillDate BETWEEN @from AND @to
+                    FROM purchases__Bills b WHERE b.Status='Issued' AND b.BillDate BETWEEN @from AND @to AND {billScope}
                 )
                 SELECT Id, 'Bill' AS Type, COALESCE(BillNumber,'') AS Number,
                     CAST(VendorId AS CHAR) AS PartyKey, VendorName AS PartyName, Branch,
@@ -123,7 +131,7 @@ namespace ExpenseService.API.Controllers
                 SELECT v.Id,'VendorCredit',COALESCE(v.VendorCreditNumber,''),CAST(v.VendorId AS CHAR),
                     v.VendorName,v.Branch,'Bills (uncategorized)',v.Currency,v.CreditDate,NULL,
                     -(v.GrandTotal-v.TaxTotal),-v.TaxTotal,-v.GrandTotal,0,0,'Issued'
-                FROM purchases__VendorCredits v WHERE v.Status='Issued' AND v.CreditDate BETWEEN @from AND @to
+                FROM purchases__VendorCredits v WHERE v.Status='Issued' AND v.CreditDate BETWEEN @from AND @to AND {creditScope}
                 UNION ALL
                 SELECT e.Id,'Expense',CASE WHEN e.Reference='' THEN CONCAT('EXP-',e.Id) ELSE e.Reference END,
                     CONCAT('expense:',e.CompanyId,':',e.Supplier),e.Supplier,
@@ -135,31 +143,35 @@ namespace ExpenseService.API.Controllers
                     CASE WHEN e.Category='' THEN 'Uncategorized' ELSE e.Category END,
                     e.Currency,e.Date,NULL,e.Amount,0,e.Amount,0,0,'Recorded'
                 FROM expenses__Expenses e INNER JOIN expenses__Companies c ON c.Id=e.CompanyId
-                WHERE e.Status='Recorded' AND e.Date BETWEEN @from AND @to
+                WHERE e.Status='Recorded' AND e.Date BETWEEN @from AND @to AND {expenseScope}
                 UNION ALL
                 SELECT p.Id,'Payment',p.PaymentNumber,CAST(p.VendorId AS CHAR),p.VendorName,
                     p.Branch,'Bill payments',p.Currency,p.PaymentDate,NULL,0,0,p.Amount,0,0,'Recorded'
                 FROM purchases__PaymentsMade p INNER JOIN purchases__Bills b ON b.Id=p.BillId AND b.Status='Issued'
-                WHERE p.Status='Recorded' AND p.PaymentDate BETWEEN @from AND @to
+                WHERE p.Status='Recorded' AND p.PaymentDate BETWEEN @from AND @to AND {paymentScope}
                 UNION ALL
                 SELECT c.Id,'Claim',c.Reference,CONCAT('claim:',c.CreatedBy),c.Employee,
                     c.Branch,c.Category,c.Currency,c.ApprovedDate,NULL,c.Amount,0,c.Amount,
                     CASE WHEN c.PaidDate<=@to THEN 0 ELSE c.Amount END,0,
                     CASE WHEN c.PaidDate<=@to THEN 'Paid' ELSE 'Approved' END
                 FROM expenses__ExpenseClaims c
-                WHERE c.Status IN ('Approved','Paid') AND c.ApprovedDate BETWEEN @from AND @to
+                WHERE c.Status IN ('Approved','Paid') AND c.ApprovedDate BETWEEN @from AND @to AND {claimScope}
                 UNION ALL
                 SELECT c.Id,'ClaimPayment',c.PaymentReference,CONCAT('claim:',c.CreatedBy),c.Employee,
                     c.Branch,c.Category,c.Currency,c.PaidDate,NULL,0,0,c.Amount,0,0,'Paid'
-                FROM expenses__ExpenseClaims c WHERE c.Status='Paid' AND c.PaidDate BETWEEN @from AND @to
+                FROM expenses__ExpenseClaims c WHERE c.Status='Paid' AND c.PaidDate BETWEEN @from AND @to AND {claimScope}
                 ";
             try
             {
                 var rows = _context.Database.IsFinanceMySql()
-                    ? await LoadMySqlRowsAsync(mySql, fromDate, toDate, cancellationToken)
+                    ? await LoadMySqlRowsAsync(mySql, fromDate, toDate, restriction, cancellationToken)
                     : await _context.Database.SqlQueryRaw<ExpenseReportRowDto>(sql,
-                        new SqlParameter("@from", fromDate.ToDateTime(TimeOnly.MinValue)),
-                        new SqlParameter("@to", toDate.ToDateTime(TimeOnly.MinValue)))
+                        new object[]
+                        {
+                            new SqlParameter("@from", fromDate.ToDateTime(TimeOnly.MinValue)),
+                            new SqlParameter("@to", toDate.ToDateTime(TimeOnly.MinValue))
+                        }.Concat(restriction.Parameters.Select(parameter =>
+                            (object)new SqlParameter(parameter.Key, parameter.Value))).ToArray())
                         .ToListAsync(cancellationToken);
                 return Ok(new
                 {
@@ -181,7 +193,7 @@ namespace ExpenseService.API.Controllers
         }
 
         private async Task<List<ExpenseReportRowDto>> LoadMySqlRowsAsync(
-            string sql, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken)
+            string sql, DateOnly fromDate, DateOnly toDate, FinanceSqlScope restriction, CancellationToken cancellationToken)
         {
             var rows = new List<ExpenseReportRowDto>();
             await _context.Database.OpenConnectionAsync(cancellationToken);
@@ -191,6 +203,10 @@ namespace ExpenseService.API.Controllers
                 {
                     await using var command = _context.Database.GetDbConnection().CreateCommand();
                     command.CommandText = section;
+                    foreach (var parameter in restriction.Parameters)
+                    {
+                        command.Parameters.Add(new MySqlParameter(parameter.Key, parameter.Value));
+                    }
                     command.Parameters.Add(new MySqlParameter("@from", fromDate.ToDateTime(TimeOnly.MinValue)));
                     command.Parameters.Add(new MySqlParameter("@to", toDate.ToDateTime(TimeOnly.MinValue)));
                     await using var reader = await command.ExecuteReaderAsync(cancellationToken);

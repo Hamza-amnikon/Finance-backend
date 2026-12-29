@@ -73,7 +73,7 @@ namespace BankingService.API.Controllers
                         id,
                         cancellationToken);
 
-                    if (result == null || !(scope.AllowsCompany(result.SourceCompanyId) || scope.AllowsCompany(result.DestinationCompanyId)))
+                    if (result == null || !scope.AllowsCompany(result.SourceCompanyId) || !scope.AllowsCompany(result.DestinationCompanyId))
                     {
                         return TransferNotFound();
                     }

@@ -56,6 +56,7 @@ builder.Services.AddScoped<
     IBillConversionService,
     BillConversionService>();
 
+builder.Services.AddTransient<FinanceInternalServiceHandler>();
 builder.Services.AddHttpClient<
     IBillAccountingApiService,
     BillAccountingApiService>(httpClient =>
@@ -66,7 +67,9 @@ builder.Services.AddHttpClient<
             ?? throw new InvalidOperationException(
                 "AccountingService BaseUrl is missing from appsettings.json."));
         httpClient.Timeout = TimeSpan.FromSeconds(15);
-    });
+    })
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false })
+.AddHttpMessageHandler<FinanceInternalServiceHandler>();
 
 builder.Services.AddHttpClient<
     IBillExchangeRateService,

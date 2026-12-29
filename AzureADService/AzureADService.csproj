@@ -12,6 +12,7 @@
         <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.0" />
     </ItemGroup>
     <ItemGroup>
+        <InternalsVisibleTo Include="DirectorySearch.Tests" />
         <Compile Include="../PermissionService.API/Authentication/LoginSession*.cs" Link="Authentication/%(Filename)%(Extension)" />
         <Compile Include="../PermissionService.API/CallOtherApis/*LoginSessionClient.cs" Link="CallOtherApis/%(Filename)%(Extension)" />
         <Compile Include="../PermissionService.API/DTOs/LoginSessionResponse.cs" Link="DTOs/LoginSessionResponse.cs" />

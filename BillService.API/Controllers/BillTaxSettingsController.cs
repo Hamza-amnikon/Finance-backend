@@ -17,6 +17,7 @@ namespace BillService.API.Controllers
         }
 
         [HttpGet]
+        [FinancePageAccess("/purchases/bills")]
         public async Task<IActionResult> Choices(
             [FromQuery] string branch,
             [FromQuery] DateOnly billDate,
@@ -24,6 +25,10 @@ namespace BillService.API.Controllers
         {
             try
             {
+                if (!FinancePageAccessFilter.Scope(HttpContext).Allows(branch?.Trim()))
+                {
+                    return StatusCode(403);
+                }
                 return Ok(await _tax.ChoicesAsync(branch, billDate, cancellationToken));
             }
             catch (ArgumentException exception)

@@ -4,25 +4,23 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace AccountingService.API.Controllers;
 
-public sealed class MySqlCompanyReadAttribute : TypeFilterAttribute
+public sealed class CompanyReadAttribute : TypeFilterAttribute
 {
-    public MySqlCompanyReadAttribute(string permissionCode) : base(typeof(MySqlCompanyReadFilter))
+    public CompanyReadAttribute(string permissionCode, bool requireCompany = true)
+        : base(typeof(CompanyReadFilter))
     {
-        Arguments = [permissionCode];
+        Arguments = [permissionCode, requireCompany];
     }
 }
 
-public sealed class MySqlCompanyReadFilter(string permissionCode, IConfiguration configuration,
-    IAccountingPageAccess companyAccess, ILogger<MySqlCompanyReadFilter> logger) : IAsyncActionFilter
+public sealed class CompanyReadFilter(
+    string permissionCode,
+    bool requireCompany,
+    IAccountingPageAccess companyAccess,
+    ILogger<CompanyReadFilter> logger) : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (configuration["Database:Provider"] != "MySql")
-        {
-            await next();
-            return;
-        }
-
         var http = context.HttpContext;
         http.Response.Headers.CacheControl = "no-store";
         try
@@ -34,11 +32,23 @@ public sealed class MySqlCompanyReadFilter(string permissionCode, IConfiguration
                 return;
             }
 
-            if (!int.TryParse(http.Request.Query["companyId"], out var companyId) || !access.Allows(companyId))
+            if (requireCompany)
+            {
+                var selectedCompany = http.Request.Query["companyId"];
+                if (selectedCompany.Count != 1 ||
+                    !int.TryParse(selectedCompany, out var companyId) || !access.Allows(companyId))
+                {
+                    context.Result = new StatusCodeResult(403);
+                    return;
+                }
+            }
+            else if (!access.IsAdmin && access.CompanyIds.Count == 0)
             {
                 context.Result = new StatusCodeResult(403);
                 return;
             }
+
+            http.Items[typeof(LedgerAccess)] = access;
         }
         catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
         {

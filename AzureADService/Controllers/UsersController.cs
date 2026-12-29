@@ -22,11 +22,35 @@ namespace AzureADService.Controllers
         }
 
         [HttpGet("search")]
-        public Task<IActionResult> Search(
-            [FromQuery, Required, EmailAddress, MaxLength(254)] string workAccount,
+        public async Task<IActionResult> Search(
+            [FromQuery, EmailAddress, MaxLength(254)] string? workAccount,
+            [FromQuery, MaxLength(254)] string? query,
             CancellationToken cancellationToken)
         {
-            return LookupAsync(workAccount.Trim(), cancellationToken);
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return string.IsNullOrWhiteSpace(workAccount)
+                    ? BadRequest(new { message = "Enter at least two characters of a name or work email." })
+                    : await LookupAsync(workAccount.Trim(), cancellationToken);
+            }
+            if (query.Trim().Length < 2 || query.Any(char.IsControl))
+            {
+                return BadRequest(new { message = "Enter at least two characters of a name or work email." });
+            }
+            if (!_service.IsConfigured)
+            {
+                return Problem(detail: "Configure the MERIT directory credentials in server configuration.", statusCode: 503);
+            }
+            try
+            {
+                return Ok(await _service.SearchUsersAsync(query, cancellationToken));
+            }
+            catch (Exception exception) when (
+                exception is ApiException or AuthenticationFailedException or HttpRequestException ||
+                exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                return Problem(detail: "Microsoft directory search failed. Check the application credentials and Graph permissions.", statusCode: 503);
+            }
         }
 
         [HttpGet("{objectId:guid}")]

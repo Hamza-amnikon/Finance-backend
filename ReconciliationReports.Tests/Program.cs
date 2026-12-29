@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Net;
-using System.Text;
 using System.Text.Json.Nodes;
 using AccountingService.API.Data;
 using AccountingService.API.DTOs;
@@ -13,8 +11,7 @@ var connection = $"Server=(localdb)\\MSSQLLocalDB;Database={database};Trusted_Co
 await using var master = new SqlConnection("Server=(localdb)\\MSSQLLocalDB;Database=master;Trusted_Connection=True;TrustServerCertificate=True");
 await master.OpenAsync();
 var created = false;
-Process? server = null;
-var output = new StringBuilder();
+ReportTestHost? server = null;
 var checks = 0;
 void Check(
     bool condition,
@@ -128,74 +125,8 @@ try
         ).ExecuteNonQueryAsync();
     await new SqlCommand("ALTER TABLE sales.SalesInvoicePayments ADD PaymentMode nvarchar(50) NOT NULL DEFAULT ''; ALTER TABLE purchases.PaymentsMade ADD PaymentMode nvarchar(50) NOT NULL DEFAULT ''; CREATE TABLE banking.PaymentBankingLinks(Source nvarchar(20),SourcePaymentId int,BankTransactionId int);", sql).ExecuteNonQueryAsync();
     await new SqlCommand("ALTER TABLE sales.CustomerCreditApplications ADD SourceInvoiceId int NULL; ALTER TABLE purchases.VendorCreditApplications ADD VendorCreditId int NULL;", sql).ExecuteNonQueryAsync();
-    var start = new ProcessStartInfo("dotnet")
-    {
-        UseShellExecute = false,
-        CreateNoWindow = true,
-        RedirectStandardOutput = true,
-        RedirectStandardError = true,
-        WorkingDirectory = Path.GetDirectoryName(typeof(AccountingDbContext).Assembly.Location)!
-    };
-    start.ArgumentList.Add(typeof(AccountingDbContext).Assembly.Location);
-    start.ArgumentList.Add("--urls");
-    start.ArgumentList.Add("http://127.0.0.1:5404");
-    start.Environment["ConnectionStrings__DefaultConnection"] = connection;
-    start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-    server = new Process
-    {
-        StartInfo = start
-    };
-    server.OutputDataReceived += (
-        _,
-        e
-    ) =>
-    {
-        if (e.Data != null)
-        {
-            lock (output)
-                output.AppendLine(e.Data);
-        }
-    };
-    server.ErrorDataReceived += (
-        _,
-        e
-    ) =>
-    {
-        if (e.Data != null)
-        {
-            lock (output)
-                output.AppendLine(e.Data);
-        }
-    };
-    server.Start();
-    server.BeginOutputReadLine();
-    server.BeginErrorReadLine();
-    using var client = new HttpClient
-    {
-        BaseAddress = new Uri("http://127.0.0.1:5404"),
-        Timeout = TimeSpan.FromSeconds(20)
-    };
-    for (var attempt = 0; ; attempt++)
-    {
-        try
-        {
-            using var ping = await client.GetAsync("/api/reconciliation-reports");
-            if (ping.StatusCode == HttpStatusCode.BadRequest)
-            {
-                break;
-            }
-        }
-        catch (HttpRequestException)
-        {
-        }
-
-        if (attempt >= 60 || server.HasExited)
-        {
-            throw new Exception("Test server failed: " + output);
-        }
-
-        await Task.Delay(200);
-    }
+    server = await ReportTestHost.StartAsync(connection);
+    var client = server.Client;
 
     async Task<JsonArray> Report(
         int company = 1,
@@ -206,7 +137,7 @@ try
         var text = await response.Content.ReadAsStringAsync();
         if (!response.IsSuccessStatusCode)
         {
-            throw new Exception(text + output);
+            throw new Exception(text);
         }
 
         return JsonNode.Parse(text)!["checks"]!.AsArray();
@@ -284,9 +215,19 @@ try
     await new SqlCommand("UPDATE expenses.BankAccounts SET AccountingAccountId=3 WHERE Id=3", sql).ExecuteNonQueryAsync();
     Check(Status(await Report(), "bank-1") == "Review", "Duplicate bank-to-ledger mappings are detected");
     Check(
-        Status(await Report(3), "empty-coverage") == "Review",
-        "An empty company is not presented as proof of completeness"
+        (await Report(3)).Count == 0,
+        "An empty company returns no diagnostic rows or false Matched checks"
     );
+    await new SqlCommand("INSERT INTO expenses.BankAccounts VALUES(4,3,'Empty company bank','AED',NULL,50,'2026-10-01')", sql).ExecuteNonQueryAsync();
+    Check((await Report(3)).Count > 0, "A bank opening balance without journals still produces reconciliation checks");
+    await new SqlCommand("UPDATE expenses.BankAccounts SET OpeningBalance=0 WHERE Id=4; INSERT INTO banking.BankTransactions VALUES(4,4,3,'Posted','2026-10-01',0,50)", sql).ExecuteNonQueryAsync();
+    Check((await Report(3)).Count > 0, "Bank-only transactions are not hidden by the empty-state check");
+    await new SqlCommand("DELETE FROM banking.BankTransactions WHERE Id=4; INSERT INTO banking.BankReconciliations VALUES(3,4,3,'Completed','2026-10-31')", sql).ExecuteNonQueryAsync();
+    Check((await Report(3)).Count > 0, "A bank statement without documents still produces reconciliation checks");
+    await new SqlCommand("DELETE FROM banking.BankReconciliations WHERE Id=3; DELETE FROM expenses.BankAccounts WHERE Id=4; INSERT INTO accounting.JournalEntries VALUES(11,3,'JE-ONLY','2026-10-01','AED',1,0,0,'Posted','Manual','test')", sql).ExecuteNonQueryAsync();
+    Check((await Report(3)).Count > 0, "A journal without source documents still produces reconciliation checks");
+    await new SqlCommand("DELETE FROM accounting.JournalEntries WHERE Id=11", sql).ExecuteNonQueryAsync();
+    Check((await Report(3)).Count == 0, "Removing only disposable fixture activity returns the report to empty");
     var earlier = await Report(1, "2026-10-01");
     Check(
         !earlier.Any(row => row!["reference"]?.GetValue<string>() == "EXP-MISSING"),
@@ -302,13 +243,10 @@ try
 }
 finally
 {
-    if (server is { HasExited: false })
+    if (server != null)
     {
-        server.Kill(entireProcessTree: true);
-        await server.WaitForExitAsync();
+        await server.DisposeAsync();
     }
-
-    server?.Dispose();
     if (!database.StartsWith("OrbitReconTests_", StringComparison.Ordinal) || database.Length != 48)
     {
         throw new Exception("Unexpected test database name.");

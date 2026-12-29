@@ -19,6 +19,7 @@ builder.Services.AddHttpClient<FinanceCompanyAccess>(client =>
 
 builder.Services.AddControllers();
 builder.Services.AddScoped<SalesCreditAccessFilter>();
+builder.Services.AddScoped<OrganizationProfilesAccessFilter>();
 builder.Services.AddScoped<InvoiceTaxSettingsService>();
 builder.Services.AddScoped<ReceivedPaymentVoidService>();
 builder.Services.AddScoped<InvoiceEmailService>();
@@ -146,6 +147,7 @@ builder.Services.AddHttpClient<
         AllowAutoRedirect = false
     });
 
+builder.Services.AddTransient<FinanceInternalServiceHandler>();
 builder.Services.AddHttpClient<
     IAccountingApiService,
     AccountingApiService>(httpClient =>
@@ -162,7 +164,8 @@ builder.Services.AddHttpClient<
     {
         UseCookies = false,
         AllowAutoRedirect = false
-    });
+    })
+.AddHttpMessageHandler<FinanceInternalServiceHandler>();
 
 builder.Services.AddHttpClient<
     IInvoiceExchangeRateService,

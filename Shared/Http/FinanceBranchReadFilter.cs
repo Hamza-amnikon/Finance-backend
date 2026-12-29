@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.Configuration;
 
 namespace SparkFinance.Http;
 
@@ -39,16 +38,10 @@ public sealed class FinanceBranchReadAttribute : TypeFilterAttribute
 }
 
 public sealed class FinanceBranchReadFilter(
-    string route, bool detail, bool companyScoped, FinanceCompanyAccess access, IConfiguration configuration) : IAsyncActionFilter
+    string route, bool detail, bool companyScoped, FinanceCompanyAccess access) : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (configuration["Database:Provider"] != "MySql")
-        {
-            await next();
-            return;
-        }
-
         var http = context.HttpContext;
         http.Response.Headers.CacheControl = "no-store";
         var scope = await access.GetAsync(http.Request, route, http.RequestAborted);

@@ -7,6 +7,8 @@ namespace AccountingService.API.Controllers
 {
     [ApiController]
     [Route("api/accounting-postings/payments-made")]
+    [FinanceInternalService("payments-made.reverse")]
+    [ServiceFilter(typeof(InternalPostingCompanyFilter))]
     public class PaymentMadeReversalsController : ControllerBase
     {
         private readonly PaymentMadeReversalService _service;

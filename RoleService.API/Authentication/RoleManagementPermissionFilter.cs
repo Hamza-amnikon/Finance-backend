@@ -43,6 +43,7 @@ namespace RoleService.API.Authentication
 
             var action = context.HttpContext.Request.Method switch
             {
+                "GET" => "view",
                 "POST" => "create",
                 "PUT" => "edit",
                 "DELETE" => "delete",
@@ -54,8 +55,10 @@ namespace RoleService.API.Authentication
                 join permission in _context.Set<PagePermissionLookup>().AsNoTracking()
                     on grant.PermissionId equals permission.PermissionId
                 where grant.RoleId == actorRoleId && grant.CompanyId > 0 && grant.CanView &&
-                    permission.PermissionCode == "settings.roles" && permission.Status == "Active" &&
-                    ((action == "create" && grant.CanCreate) || (action == "edit" && grant.CanEdit) || (action == "delete" && grant.CanDelete))
+                    (permission.PermissionCode == "settings.roles" ||
+                        (action == "view" && (permission.PermissionCode == "settings.users" || permission.PermissionCode == "settings.role-permissions"))) &&
+                    permission.Status == "Active" &&
+                    (action == "view" || (action == "create" && grant.CanCreate) || (action == "edit" && grant.CanEdit) || (action == "delete" && grant.CanDelete))
                 select grant.PermissionId
             ).AnyAsync(context.HttpContext.RequestAborted);
 
@@ -75,7 +78,7 @@ namespace RoleService.API.Authentication
                 return;
             }
 
-            if (context.ActionArguments.TryGetValue("id", out var value) && value is int targetRoleId)
+            if (action != "view" && context.ActionArguments.TryGetValue("id", out var value) && value is int targetRoleId)
             {
                 var target = await _context.Roles.AsNoTracking()
                     .Where(role => role.RoleId == targetRoleId)

@@ -43,4 +43,7 @@
   <ItemGroup>
     <ProjectReference Include="../Shared/Database/SparkFinance.MySql.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/Http/FinancePageAccessFilter.cs" Link="Shared/FinancePageAccessFilter.cs" />
+  </ItemGroup>
 </Project>

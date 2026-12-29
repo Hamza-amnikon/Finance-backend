@@ -20,7 +20,7 @@ namespace SalesInvoiceService.API.Controllers
         public async Task<IActionResult> GetClients(
             CancellationToken cancellationToken)
         {
-            var scope = await FinanceCompanyAccess.GetMySqlReadScopeAsync(HttpContext, "/sales/customer-statements", cancellationToken);
+            var scope = await FinanceCompanyAccess.GetReadScopeAsync(HttpContext, "/sales/customer-statements", cancellationToken);
             if (scope.Status != 200)
             {
                 return StatusCode(scope.Status);
@@ -41,7 +41,7 @@ namespace SalesInvoiceService.API.Controllers
         {
             try
             {
-                var scope = await FinanceCompanyAccess.GetMySqlReadScopeAsync(HttpContext, "/sales/customer-statements", cancellationToken);
+                var scope = await FinanceCompanyAccess.GetReadScopeAsync(HttpContext, "/sales/customer-statements", cancellationToken);
                 if (scope.Status != 200 || !scope.Allows(branch?.Trim()))
                 {
                     return StatusCode(scope.Status == 200 ? 403 : scope.Status);

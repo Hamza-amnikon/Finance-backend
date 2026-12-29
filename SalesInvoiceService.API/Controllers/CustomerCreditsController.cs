@@ -27,7 +27,7 @@ namespace SalesInvoiceService.API.Controllers
         {
             try
             {
-                var scope = await FinanceCompanyAccess.GetMySqlReadScopeAsync(HttpContext, "/sales/credit-notes", cancellationToken);
+                var scope = await FinanceCompanyAccess.GetReadScopeAsync(HttpContext, "/sales/credit-notes", cancellationToken);
                 if (scope.Status != 200 || !scope.Allows(branch?.Trim()))
                 {
                     return StatusCode(scope.Status == 200 ? 403 : scope.Status);

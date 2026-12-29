@@ -7,6 +7,8 @@ namespace AccountingService.API.Controllers
 {
     [ApiController]
     [Route("api/accounting-postings/purchase-bills")]
+    [FinanceInternalService("purchase-bills.reverse")]
+    [ServiceFilter(typeof(InternalPostingCompanyFilter))]
     public class PurchaseBillReversalsController : ControllerBase
     {
         private readonly PurchaseBillReversalService _service;

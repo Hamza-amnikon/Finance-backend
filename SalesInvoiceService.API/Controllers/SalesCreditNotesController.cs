@@ -103,7 +103,7 @@ namespace SalesInvoiceService.API.Controllers
         }
 
         private Task<FinanceCompanyScope> GetReadScopeAsync(CancellationToken cancellationToken) =>
-            FinanceCompanyAccess.GetMySqlReadScopeAsync(HttpContext, "/sales/credit-notes", cancellationToken);
+            FinanceCompanyAccess.GetReadScopeAsync(HttpContext, "/sales/credit-notes", cancellationToken);
 
         [HttpPost("{id:int}/email")]
         public async Task<IActionResult> Email(

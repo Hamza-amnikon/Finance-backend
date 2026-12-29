@@ -35,10 +35,15 @@ namespace SalesInvoiceService.API.Controllers
         {
             try
             {
-                var scope = await FinanceCompanyAccess.GetMySqlReadScopeAsync(HttpContext, "/sales/payments", cancellationToken);
+                var scope = await FinanceCompanyAccess.GetReadScopeAsync(HttpContext, "/sales/payments", cancellationToken);
                 if (scope.Status != 200)
                 {
                     return StatusCode(scope.Status);
+                }
+
+                if (!string.IsNullOrWhiteSpace(branch) && !scope.Allows(branch.Trim()))
+                {
+                    return StatusCode(403);
                 }
 
                 var result = await _paymentService.GetPagedAsync(
